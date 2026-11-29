@@ -1,3 +1,6 @@
+
+import { Suspense } from "react";
+
 import Footer from "@/components/Footer";
 import Noise from "@/components/Noise";
 import Navbar from "@/components/Navbar";
@@ -6,16 +9,28 @@ import SocialCTA from "@/components/SocialCTA";
 import TopTape from "@/components/TopTape";
 import WhatsAppFab from "@/components/WhatsAppFab";
 
-export default function SiteLayout({ children }: { children: React.ReactNode }) {
+export default function SiteLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <SmoothScroll>
+    <>
+      <SmoothScroll />
+
       <Noise />
       <TopTape />
       <Navbar />
-      <main>{children}</main>
+
+      <main>
+        <Suspense fallback={<div className="min-h-screen" />}>
+          {children}
+        </Suspense>
+      </main>
+
       <SocialCTA />
       <Footer />
       <WhatsAppFab />
-    </SmoothScroll>
+    </>
   );
 }
