@@ -10,9 +10,19 @@ export type Product = {
   images: { id: number; url: string }[];
   variants: Variant[];
   created_at: string;
+  is_coming_soon: boolean;
+  drop_date: string | null;
 };
 export type Promotion = { id: number; title: string; description: string | null; image_url: string | null; link_url: string | null };
 export type Paginated<T> = { data: T[]; meta: { current_page: number; last_page: number; total: number } };
+
+export type ComingSoonItem = {
+  id: number;
+  name: string;
+  slug: string;
+  drop_date: string | null;
+  images: { id: number; url: string }[];
+};
 
 async function get<T>(path: string, revalidate = 60): Promise<T | null> {
   const res = await fetch(`${API}${path}`, { next: { revalidate }, headers: { Accept: "application/json" } });
@@ -25,6 +35,8 @@ export const getProducts = async (qs = "") => (await get<Paginated<Product>>(`/p
 export const getProduct = async (slug: string) => (await get<{ data: Product }>(`/products/${slug}`))?.data ?? null;
 export const getCategories = async () => (await get<Category[]>("/categories"))!;
 export const getPromotions = async () => (await get<Promotion[]>("/promotions"))!;
+export const getComingSoon = async () =>
+  (await get<{ data: ComingSoonItem[] }>("/coming-soon"))?.data ?? [];
 
 export const rupiah = (n: number) =>
   new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);

@@ -23,7 +23,7 @@ const heading =
 const link =
   "inline-block text-sm text-paper/80 transition hover:translate-x-1 hover:text-white";
 
-// Cache kategori agar bisa digunakan bersama oleh seluruh halaman.
+// Cache categories so they can be shared across all pages.
 async function getCachedCategories() {
   "use cache";
 
@@ -65,7 +65,7 @@ export default async function Footer() {
               rel="noopener noreferrer"
               className="mt-6 inline-flex items-center gap-2 border border-paper/30 px-5 py-3 text-xs font-bold uppercase tracking-[0.2em] transition hover:bg-paper hover:text-ink"
             >
-              Belanja di Shopee ↗
+              Shop on Shopee ↗
             </a>
           </div>
 
@@ -142,7 +142,7 @@ export default async function Footer() {
             </ul>
 
             <p className="mt-6 text-sm text-paper/40">
-              Bandung, Jawa Barat
+              Bandung, West Java
             </p>
           </div>
         </div>

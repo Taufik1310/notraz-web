@@ -71,8 +71,8 @@ export default function ProductCard({ p }: { p: Product }) {
               <ProductNewBadge createdAt={p.created_at} />
 
               {p.stock_status === "low_stock" && (
-                <span className={`${badge} bg-[#ff5a36] text-ink`}>
-                  Sisa {p.total_stock}
+                <span className={`${badge} bg-yellow-400 text-ink`}>
+                  Only {p.total_stock} left
                 </span>
               )}
             </>
@@ -89,7 +89,7 @@ export default function ProductCard({ p }: { p: Product }) {
         {sizes.length > 0 && !soldOut && (
           <div className="absolute inset-x-0 bottom-0 translate-y-full bg-paper/95 px-3 py-2.5 transition-transform duration-300 group-hover:translate-y-0">
             <p className="text-[9px] uppercase tracking-[0.25em] text-steel/50">
-              Ukuran
+              Size
             </p>
 
             <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs font-bold">
@@ -119,14 +119,18 @@ export default function ProductCard({ p }: { p: Product }) {
           </h3>
         </div>
 
-        <p className={`shrink-0 text-sm font-bold ${soldOut ? "text-steel/40" : ""}`}>
+        <p
+          className={`shrink-0 text-sm font-bold ${
+            soldOut ? "text-steel/40" : ""
+          }`}
+        >
           {rupiah(p.price)}
         </p>
       </div>
 
       {colorCount > 1 && (
         <p className="mt-0.5 text-xs text-steel/50">
-          {colorCount} warna
+          {colorCount} colors
         </p>
       )}
     </Link>

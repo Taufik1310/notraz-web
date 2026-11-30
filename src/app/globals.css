@@ -8,8 +8,8 @@
   --color-ink: #0a0a0a;
   --color-paper: #f5f5f5;
   --color-steel: #2b2b2b;
-  --font-heading: var(--font-sans);
-  --font-body: var(--font-opensans);
+  --font-heading: var(--font-typemachine, var(--font-montserrat));
+  --font-body: var(--font-typemachine, var(--font-opensans));
   --font-sans: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -54,9 +54,9 @@
 body {
   background: var(--color-paper);
   color: var(--color-ink);
-  font-family: var(--font-body), system-ui, sans-serif;
+  font-family: var(--font-typemachine, var(--font-body)), system-ui, sans-serif;
 }
-h1, h2, h3 { font-family: var(--font-heading), system-ui, sans-serif; }
+h1, h2, h3 { font-family: var(--font-typemachine, var(--font-heading)), system-ui, sans-serif; }
 
 :root {
   --background: oklch(1 0 0);

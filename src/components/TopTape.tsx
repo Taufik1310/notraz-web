@@ -1,10 +1,15 @@
+
 import TextLoop from "@/components/bits/TextLoop";
 
-// Bar 36px. Lebar dalam 2400px → 1 satuan viewBox = 2px.
-// Ukuran piksel = nilai prop × 2 (ribbonWidth 18 → 36px, fontSize 8.5 → 17px).
+// The bar is 36px tall. Its 2400px width means 1 viewBox unit = 2px.
+// Pixel size = prop value × 2 (ribbonWidth 18 = 36px, fontSize 8.5 = 17px).
 export default function TopTape() {
   return (
-    <div className="relative h-9 overflow-hidden bg-white" role="region" aria-label="Pengumuman Notraz">
+    <div
+      className="relative h-9 overflow-hidden bg-white"
+      role="region"
+      aria-label="Notraz Announcement"
+    >
       <div className="absolute left-1/2 top-1/2 w-[2400px] -translate-x-1/2 -translate-y-1/2">
         <TextLoop
           text="NOTRAZ WORLD 351"
@@ -14,9 +19,9 @@ export default function TopTape() {
           draggable
           pauseOnHover
           ribbon
-          ribbonColor="#fffff"
+          ribbonColor="#0a0a0a"
           ribbonWidth={18}
-          color="#120f17"
+          color="#ffffff"
           fontSize={8.5}
           fontWeight={800}
           letterSpacing={0.6}

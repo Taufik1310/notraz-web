@@ -35,9 +35,8 @@ export default function BuyPanel({ product }: { product: Product }) {
   const missing = hasVariants && !selected && !soldOut;
   const outOfStock = !!selected && selected.stock <= 0;
   const disabled = soldOut || outOfStock || !product.shopee_url;
-  const label = soldOut ? "Sold Out" : missing ? "Pilih ukuran dulu" : outOfStock ? "Stok habis" : "Beli di Shopee";
+  const label = soldOut ? "Sold Out" : missing ? "Select size first" : outOfStock ? "Out of stock" : "Buy on Shopee";
 
-  // bar beli di HP: tampil saat tombol utama keluar dari layar
   useEffect(() => {
     const el = anchor.current;
     if (!el) return;
@@ -46,7 +45,6 @@ export default function BuyPanel({ product }: { product: Product }) {
     return () => io.disconnect();
   }, []);
 
-  // geser tombol WhatsApp melayang saat bar beli tampil
   useEffect(() => {
     if (!window.matchMedia("(max-width: 767px)").matches) return;
     document.body.toggleAttribute("data-sticky-buy", showBar);
@@ -65,7 +63,7 @@ export default function BuyPanel({ product }: { product: Product }) {
   async function share() {
     const url = window.location.href;
     if (navigator.share) {
-      try { await navigator.share({ title: product.name, url }); } catch { /* dibatalkan */ }
+      try { await navigator.share({ title: product.name, url }); } catch { /* cancelled */ }
       return;
     }
     await navigator.clipboard.writeText(url);
@@ -75,7 +73,7 @@ export default function BuyPanel({ product }: { product: Product }) {
 
   const pick = () => sizesRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
 
-  const waText = `Halo Notraz, saya mau tanya tentang ${product.name}${color ? ` warna ${color}` : ""}${size ? ` ukuran ${size}` : ""}.`;
+  const waText = `Hi Notraz, I want to ask about ${product.name}${color ? ` color ${color}` : ""}${size ? ` Size ${size}` : ""}.`;
   const waHref = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(waText)}`;
 
   const cta = (compact: boolean) => {
@@ -96,7 +94,7 @@ export default function BuyPanel({ product }: { product: Product }) {
       {colors.length > 0 && (
         <div>
           <p className="mb-2 text-xs font-bold uppercase tracking-wider">
-            Warna <span className="font-normal text-steel/60">: {color}</span>
+            Color <span className="font-normal text-steel/60">: {color}</span>
           </p>
           <div className="flex flex-wrap gap-2">
             {colors.map((c) => {
@@ -115,7 +113,7 @@ export default function BuyPanel({ product }: { product: Product }) {
 
       {needsSize && (
         <div ref={sizesRef}>
-          <p className="mb-2 text-xs font-bold uppercase tracking-wider">Ukuran</p>
+          <p className="mb-2 text-xs font-bold uppercase tracking-wider">Size</p>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
             {options.map((v) => (
               <button key={v.id} disabled={v.stock <= 0} aria-pressed={v.size === size} onClick={() => setSize(v.size)}
@@ -127,7 +125,7 @@ export default function BuyPanel({ product }: { product: Product }) {
           </div>
           {selected && selected.stock > 0 && (
             <p className={`mt-2 text-xs ${selected.stock <= 5 ? "font-bold text-[#c2410c]" : "text-steel/60"}`}>
-              {selected.stock <= 5 ? `Sisa ${selected.stock} pcs` : "Stok tersedia"}
+              {selected.stock <= 5 ? `${selected.stock} left` : "In stock"}
             </p>
           )}
         </div>
@@ -138,17 +136,17 @@ export default function BuyPanel({ product }: { product: Product }) {
         <div className="grid grid-cols-2 gap-3 text-xs font-bold uppercase tracking-[0.15em]">
           <a href={waHref} target="_blank" rel="noopener noreferrer"
             className="flex items-center justify-center gap-2 border border-steel/30 py-3 transition hover:border-ink">
-            <FaWhatsapp className="text-base" /> Tanya Admin
+            <FaWhatsapp className="text-base" /> Ask Us
           </a>
           <button onClick={share} className="border border-steel/30 py-3 transition hover:border-ink">
-            {copied ? "Link disalin ✓" : "Bagikan"}
+            {copied ? "Link copied ✓" : "Share"}
           </button>
         </div>
-        <p className="text-xs text-steel/60">Kamu akan diarahkan ke Shopee. Pilih varian yang sama di sana.</p>
+        <p className="text-xs text-steel/60">You&apos;ll be redirected to Shopee. Select the same variant there.</p>
       </div>
 
       <div inert={!showBar} aria-hidden={!showBar}
-        className={`fixed inset-x-0 bottom-0 z-[57] border-t border-steel/15 bg-paper/95 p-3 backdrop-blur transition-transform duration-300 md:hidden ${
+        className={`fixed inset-x-0 bottom-0 z-57 border-t border-steel/15 bg-paper/95 p-3 backdrop-blur transition-transform duration-300 md:hidden ${
           showBar ? "translate-y-0" : "translate-y-full"}`}>
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">

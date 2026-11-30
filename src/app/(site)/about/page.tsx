@@ -6,32 +6,35 @@ import { photoshoot } from "@/lib/site";
 
 export const metadata = {
   title: "About Us",
-  description: "Notraz adalah local hype streetwear dari Bandung. Street 4 Life.",
+  description: "Notraz is a local hype streetwear brand from Bandung. Street 4 Life.",
 };
 
 const values = [
-  { t: "Bold", d: "Desain berani dengan identitas visual yang langsung dikenali, tanpa basa-basi." },
-  { t: "Rebellious", d: "Lahir dari budaya jalanan. Kami membuat pakaian untuk mereka yang berani tampil beda." },
-  { t: "Local to Global", d: "Berakar di Bandung, terbuka untuk kolaborasi lintas batas dan komunitas." },
+  { t: "Bold", d: "Bold designs with a distinctive visual identity, no compromises." },
+  { t: "Rebellious", d: "Born from street culture. We create clothing for those who dare to stand out." },
+  { t: "Local to Global", d: "Rooted in Bandung, open to cross-border collaborations and communities." },
 ];
 
 export default function AboutPage() {
   return (
     <>
-      <PageHero eyebrow="About Us" title="Street 4 Life">Local hype streetwear dari Bandung.</PageHero>
+      <PageHero eyebrow="About Us" title="Street 4 Life">
+        Local hype streetwear from Bandung.
+      </PageHero>
 
       <section className="mx-auto grid max-w-7xl gap-10 px-4 py-20 md:grid-cols-12">
         <Reveal className="md:col-span-5">
-          <h2 className="font-heading text-3xl font-bold uppercase leading-tight md:text-4xl">THIS A NEW BRAND IN THE WORLD<br />
-          &quot;NOTRAZ 351 WORLD&quot;</h2>
+          <h2 className="font-heading text-3xl font-bold uppercase leading-tight md:text-4xl">
+            THIS A NEW BRAND IN THE WORLD<br />
+            &quot;NOTRAZ 351 WORLD&quot;
+          </h2>
         </Reveal>
         <Reveal delay={0.1} className="space-y-5 text-lg leading-relaxed text-steel md:col-span-7">
-          <p>NOTRAZ weren&apos;t born in high-rises. NOTRAZ came straight up from the block, where the walls talk, the pavement knows what&apos;s up, and dusty speakers are always bumping heavy beats.<br />
-          Street culture was our playground.<br />
-          This brand is straight-up street culture translated. It&apos;s about keeping it 100%, and that non-stop hustle that never sleeps.</p>
-          <p>Notraz adalah brand streetwear lokal dari Bandung. Kami lahir dari budaya jalanan Indonesia dan membawanya ke dalam setiap koleksi.</p>
-          <p>“Street 4 Life” bukan sekadar tagline. Itu sikap kami: streetwear adalah gaya hidup</p>
-          <p>Kami percaya brand lokal bisa berdiri sejajar di panggung global, dan kami terbuka berkolaborasi dengan siapa pun yang punya semangat yang sama.</p>
+          <p>
+            NOTRAZ weren&apos;t born in high-rises. NOTRAZ came straight up from the block, where the walls talk, the pavement knows what&apos;s up, and dusty speakers are always bumping heavy beats.<br />
+            Street culture was our playground.<br />
+            This brand is straight-up street culture translated. It&apos;s about keeping it 100%, and that non-stop hustle that never sleeps.
+          </p>
         </Reveal>
       </section>
 
@@ -54,11 +57,19 @@ export default function AboutPage() {
       </section>
 
       <Reveal className="mx-auto max-w-3xl px-4 py-24 text-center">
-        <h2 className="font-heading text-3xl font-bold uppercase md:text-5xl">Gabung bareng Notraz</h2>
-        <p className="mt-4 text-steel">Lihat koleksi terbaru atau ajak kami berkolaborasi.</p>
+        <h2 className="font-heading text-3xl font-bold uppercase md:text-5xl">
+          Join the Notraz Movement
+        </h2>
+        <p className="mt-4 text-steel">
+          Explore our latest collection or get in touch for collaborations.
+        </p>
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link href="/shop" className="bg-ink px-8 py-4 text-sm font-bold uppercase tracking-[0.2em] text-paper transition hover:bg-steel">Lihat Koleksi</Link>
-          <Link href="/contact?topic=Kolaborasi" className="border-2 border-ink px-8 py-4 text-sm font-bold uppercase tracking-[0.2em] transition hover:bg-ink hover:text-paper">Ajak Kolaborasi</Link>
+          <Link href="/shop" className="bg-ink px-8 py-4 text-sm font-bold uppercase tracking-[0.2em] text-paper transition hover:bg-steel">
+            Explore Collection
+          </Link>
+          <Link href="/contact?topic=Collaborations" className="border-2 border-ink px-8 py-4 text-sm font-bold uppercase tracking-[0.2em] transition hover:bg-ink hover:text-paper">
+            Collaborate With Us
+          </Link>
         </div>
       </Reveal>
     </>

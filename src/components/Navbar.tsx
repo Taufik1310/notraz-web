@@ -1,5 +1,4 @@
 "use client";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
@@ -31,9 +30,20 @@ function SearchIcon() {
   );
 }
 
-const Logo = ({ className }: { className: string }) => (
-  <Image src={site.logo} alt="Notraz" width={160} height={48} priority className={className} />
-);
+/** Looping video logo shown in the navbar */
+function LogoVideo({ className }: { className: string }) {
+  return (
+    <video
+      src={site.logoVideo}
+      autoPlay
+      loop
+      muted
+      playsInline
+      aria-label="Notraz"
+      className={className}
+    />
+  );
+}
 
 export default function Navbar() {
   const router = useRouter();
@@ -42,7 +52,7 @@ export default function Navbar() {
   const [search, setSearch] = useState(false);
   const [q, setQ] = useState("");
 
-  // kunci scroll saat menu / search terbuka
+  // lock scroll when menu / search is open
   useEffect(() => {
     const locked = menu || search;
     document.body.style.overflow = locked ? "hidden" : "";
@@ -69,18 +79,19 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-white/10 bg-ink text-paper">
-        <nav aria-label="Navigasi utama" className="mx-auto grid h-16 max-w-7xl grid-cols-3 items-center px-4">
-          <button onClick={() => setMenu(true)} aria-label="Buka menu" aria-expanded={menu}
+      {/* White navbar */}
+      <header className="sticky top-0 z-50 border-b border-black/10 bg-white text-ink">
+        <nav aria-label="Main navigation" className="mx-auto grid h-16 max-w-7xl grid-cols-3 items-center px-4">
+          <button onClick={() => setMenu(true)} aria-label="Open menu" aria-expanded={menu}
             className="group -ml-2 justify-self-start p-2">
             <MenuIcon open={false} />
           </button>
 
-          <Link href="/" aria-label="Notraz, ke beranda" className="justify-self-center">
-            <Logo className="h-9 w-auto" />
+          <Link href="/" aria-label="Notraz, go to home" className="justify-self-center">
+            <LogoVideo className="h-9 w-auto object-contain" />
           </Link>
 
-          <button onClick={() => setSearch(true)} aria-label="Cari produk" className="-mr-2 justify-self-end p-2">
+          <button onClick={() => setSearch(true)} aria-label="Search products" className="-mr-2 justify-self-end p-2">
             <SearchIcon />
           </button>
         </nav>
@@ -94,12 +105,12 @@ export default function Navbar() {
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => setMenu(false)} />
             <motion.aside key="drawer" role="dialog" aria-modal="true" aria-label="Menu" data-lenis-prevent
-              className="fixed inset-y-0 left-0 z-70 flex w-full max-w-md flex-col overflow-y-auto bg-ink text-paper"
+              className="fixed inset-y-0 left-0 z-70 flex w-full max-w-md flex-col overflow-y-auto bg-white text-ink"
               initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }}
               transition={{ duration: 0.45, ease }}>
               <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
-                <Logo className="h-10 w-auto" />
-                <button onClick={() => setMenu(false)} aria-label="Tutup menu" className="group -mr-2 p-2">
+                <LogoVideo className="h-10 w-auto object-contain" />
+                <button onClick={() => setMenu(false)} aria-label="Close menu" className="group -mr-2 p-2">
                   <MenuIcon open />
                 </button>
               </div>
@@ -110,7 +121,7 @@ export default function Navbar() {
                     transition={{ delay: 0.15 + i * 0.07, ease }}>
                     <Link href={l.href} onClick={() => setMenu(false)}
                       className="group flex items-baseline gap-4 font-heading text-5xl font-bold uppercase leading-tight">
-                      <span className="text-xs font-normal text-paper/40">0{i + 1}</span>
+                      <span className="text-xs font-bold text-ink/80">0{i + 1}</span>
                       <span className="inline-block transition-transform duration-300 group-hover:translate-x-3">{l.label}</span>
                     </Link>
                   </motion.li>
@@ -120,8 +131,8 @@ export default function Navbar() {
               <div className="border-t border-white/10 px-6 py-6">
                 <p className="text-xs uppercase tracking-[0.3em] text-paper/40">Street 4 Life</p>
                 <div className="mt-4 flex gap-5 text-2xl">
-                  <a href={site.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram Notraz"><FaInstagram /></a>
-                  <a href={site.tiktok} target="_blank" rel="noopener noreferrer" aria-label="TikTok Notraz"><FaTiktok /></a>
+                  <a href={site.instagram} target="_blank" rel="noopener noreferrer" aria-label="Notraz on Instagram"><FaInstagram /></a>
+                  <a href={site.tiktok} target="_blank" rel="noopener noreferrer" aria-label="Notraz on TikTok"><FaTiktok /></a>
                 </div>
               </div>
             </motion.aside>
@@ -132,18 +143,18 @@ export default function Navbar() {
       {/* Search overlay */}
       <AnimatePresence>
         {search && (
-          <motion.div role="dialog" aria-modal="true" aria-label="Cari produk"
+          <motion.div role="dialog" aria-modal="true" aria-label="Search products"
             className="fixed inset-0 z-80 bg-ink/95 text-paper backdrop-blur-sm"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <button onClick={() => setSearch(false)} aria-label="Tutup pencarian" className="group absolute right-4 top-5 p-2">
+            <button onClick={() => setSearch(false)} aria-label="Close search" className="group absolute right-4 top-5 p-2">
               <MenuIcon open />
             </button>
             <form onSubmit={onSearch} className="mx-auto flex h-full max-w-3xl flex-col justify-center px-6">
-              <label htmlFor="site-search" className="text-xs uppercase tracking-[0.4em] text-paper/50">Cari produk</label>
+              <label htmlFor="site-search" className="text-xs uppercase tracking-[0.4em] text-paper/50">Search products</label>
               <input id="site-search" autoFocus value={q} onChange={(e) => setQ(e.target.value)}
                 placeholder="Hoodie, tee, jacket…"
                 className="mt-4 border-b-2 border-paper bg-transparent pb-3 font-heading text-3xl font-bold uppercase outline-none placeholder:text-paper/25 md:text-6xl" />
-              <p className="mt-4 text-xs text-paper/40">Enter untuk mencari · Esc untuk menutup</p>
+              <p className="mt-4 text-xs text-paper/40">Press Enter to search · Esc to close</p>
             </form>
           </motion.div>
         )}

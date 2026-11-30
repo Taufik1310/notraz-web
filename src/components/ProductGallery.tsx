@@ -33,7 +33,7 @@ export default function ProductGallery({
 
   const lenis = useLenis();
 
-  // Sinkronisasi slide aktif
+  // Synchronize the active slide.
   useEffect(() => {
     if (!emblaApi) return;
 
@@ -52,7 +52,7 @@ export default function ProductGallery({
     };
   }, [emblaApi]);
 
-  // Mengatur zoom dan keyboard navigation
+  // Handle zoom and keyboard navigation.
   useEffect(() => {
     if (!zoom) return;
 
@@ -102,7 +102,7 @@ export default function ProductGallery({
               >
                 <Image
                   src={img.url}
-                  alt={`${name}, foto ${i + 1}`}
+                  alt={`${name}, photo ${i + 1}`}
                   fill
                   priority={i === 0}
                   sizes="(min-width:768px) 55vw, 100vw"
@@ -117,7 +117,7 @@ export default function ProductGallery({
         {many && (
           <>
             <button
-              aria-label="Foto sebelumnya"
+              aria-label="Previous photo"
               onClick={() => emblaApi?.scrollPrev()}
               className={`${arrow} left-3`}
             >
@@ -125,7 +125,7 @@ export default function ProductGallery({
             </button>
 
             <button
-              aria-label="Foto berikutnya"
+              aria-label="Next photo"
               onClick={() => emblaApi?.scrollNext()}
               className={`${arrow} right-3`}
             >
@@ -140,7 +140,7 @@ export default function ProductGallery({
 
         {/* Zoom Button */}
         <button
-          aria-label="Perbesar foto"
+          aria-label="Zoom photo"
           onClick={() => setZoom(true)}
           className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center bg-ink/70 text-paper backdrop-blur transition hover:bg-ink"
         >
@@ -165,7 +165,7 @@ export default function ProductGallery({
             <button
               key={img.id}
               onClick={() => emblaApi?.scrollTo(i)}
-              aria-label={`Lihat foto ${i + 1}`}
+              aria-label={`View photo ${i + 1}`}
               className={`relative aspect-4/5 w-16 shrink-0 bg-steel transition md:w-full ${
                 i === selected
                   ? "ring-2 ring-ink"
@@ -190,7 +190,7 @@ export default function ProductGallery({
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label={`Foto ${name}`}
+            aria-label={`Photo of ${name}`}
             className="fixed inset-0 z-90 bg-black/95"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -200,7 +200,7 @@ export default function ProductGallery({
             <div className="absolute inset-4 md:inset-12">
               <Image
                 src={images[selected].url}
-                alt={`${name}, foto ${selected + 1}`}
+                alt={`${name}, photo ${selected + 1}`}
                 fill
                 sizes="100vw"
                 className="object-contain"
@@ -209,7 +209,7 @@ export default function ProductGallery({
 
             {/* Close Button */}
             <button
-              aria-label="Tutup"
+              aria-label="Close"
               onClick={() => setZoom(false)}
               className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center border border-paper/40 text-paper hover:bg-paper hover:text-ink"
             >
@@ -220,7 +220,7 @@ export default function ProductGallery({
             {many && (
               <>
                 <button
-                  aria-label="Foto sebelumnya"
+                  aria-label="Previous photo"
                   onClick={(e) => {
                     e.stopPropagation();
                     emblaApi?.scrollPrev();
@@ -231,7 +231,7 @@ export default function ProductGallery({
                 </button>
 
                 <button
-                  aria-label="Foto berikutnya"
+                  aria-label="Next photo"
                   onClick={(e) => {
                     e.stopPropagation();
                     emblaApi?.scrollNext();

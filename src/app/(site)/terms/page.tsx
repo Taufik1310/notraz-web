@@ -2,32 +2,82 @@ import LegalDocument, { type LegalSection } from "@/components/LegalDocument";
 import PageHero from "@/components/PageHero";
 import { site } from "@/lib/site";
 
-export const metadata = { title: "Terms & Conditions", description: "Syarat dan ketentuan penggunaan website Notraz." };
+export const metadata = {
+  title: "Terms & Conditions",
+  description: "Terms and conditions for using the Notraz website.",
+};
 
 const sections: LegalSection[] = [
-  { title: "Penerimaan ketentuan", paragraphs: ["Dengan mengakses dan menggunakan website ini, kamu menyetujui syarat dan ketentuan berikut. Jika tidak setuju, mohon berhenti menggunakan website ini."] },
-  { title: "Tentang layanan", paragraphs: ["Website ini adalah katalog produk Notraz. Pembelian dilakukan melalui toko resmi kami di Shopee, bukan langsung di website ini."] },
   {
-    title: "Informasi produk, harga, dan stok",
+    title: "Acceptance of Terms",
     paragraphs: [
-      "Kami berupaya menampilkan informasi yang akurat. Warna produk dapat tampak berbeda pada layar yang berbeda. Harga dan ketersediaan stok yang berlaku adalah yang tertera pada halaman produk di Shopee, dan kami dapat mengubah informasi di website ini sewaktu-waktu.",
+      "By accessing and using this website, you agree to the following terms and conditions. If you do not agree, please stop using this website.",
     ],
   },
-  { title: "Pembelian, pembayaran, pengiriman, dan pengembalian", paragraphs: ["Seluruh proses tersebut tunduk pada syarat dan kebijakan Shopee. Untuk bantuan, hubungi admin kami dengan menyertakan nomor pesanan."] },
-  { title: "Hak kekayaan intelektual", paragraphs: ["Logo, nama, foto, desain, dan konten di website ini adalah milik Notraz. Dilarang menyalin, mendistribusikan, atau menggunakannya untuk kepentingan komersial tanpa izin tertulis dari kami."] },
   {
-    title: "Penggunaan yang dilarang",
-    list: [
-      "Mengambil data website secara massal atau otomatis dengan cara yang membebani layanan.",
-      "Mencoba mengakses area yang bukan untuk umum, termasuk panel admin, tanpa izin.",
-      "Mengganggu, merusak, atau menyalahgunakan website dan layanan terkait.",
+    title: "About the Service",
+    paragraphs: [
+      "This website is a product catalog for Notraz. Purchases are made through our official Shopee store, not directly on this website.",
     ],
   },
-  { title: "Tautan pihak ketiga", paragraphs: ["Website ini memuat tautan ke layanan pihak ketiga. Kami tidak bertanggung jawab atas isi maupun kebijakan layanan tersebut."] },
-  { title: "Batasan tanggung jawab", paragraphs: ["Website disediakan sebagaimana adanya. Sejauh diizinkan hukum, Notraz tidak bertanggung jawab atas kerugian yang timbul akibat penggunaan website atau ketidaktersediaan layanan."] },
-  { title: "Perubahan ketentuan", paragraphs: ["Kami dapat memperbarui ketentuan ini sewaktu-waktu. Penggunaan website setelah pembaruan berarti kamu menyetujui versi terbaru."] },
-  { title: "Hukum yang berlaku", paragraphs: ["Ketentuan ini diatur oleh hukum Republik Indonesia."] },
-  { title: "Kontak", paragraphs: [`Pertanyaan terkait ketentuan ini dapat disampaikan lewat halaman Kontak${site.email ? ` atau email ${site.email}` : ""}.`] },
+  {
+    title: "Product, Pricing, and Stock Information",
+    paragraphs: [
+      "We strive to provide accurate information. Product colors may appear differently on different screens. The prices and stock availability shown on the Shopee product page are the ones that apply, and we may update information on this website at any time.",
+    ],
+  },
+  {
+    title: "Purchases, Payments, Shipping, and Returns",
+    paragraphs: [
+      "All of these processes are subject to Shopee’s terms and policies. For assistance, contact our team and include your order number.",
+    ],
+  },
+  {
+    title: "Intellectual Property Rights",
+    paragraphs: [
+      "The logos, names, photographs, designs, and content on this website belong to Notraz. You may not copy, distribute, or use them for commercial purposes without our written permission.",
+    ],
+  },
+  {
+    title: "Prohibited Use",
+    list: [
+      "Scraping or automatically collecting website data in a way that places excessive load on the service.",
+      "Attempting to access restricted areas, including the admin panel, without authorization.",
+      "Disrupting, damaging, or misusing the website or related services.",
+    ],
+  },
+  {
+    title: "Third-Party Links",
+    paragraphs: [
+      "This website contains links to third-party services. We are not responsible for the content or policies of those services.",
+    ],
+  },
+  {
+    title: "Limitation of Liability",
+    paragraphs: [
+      "This website is provided “as is.” To the extent permitted by law, Notraz is not liable for losses arising from the use of this website or service unavailability.",
+    ],
+  },
+  {
+    title: "Changes to These Terms",
+    paragraphs: [
+      "We may update these terms from time to time. Continued use of the website after an update means you accept the latest version.",
+    ],
+  },
+  {
+    title: "Governing Law",
+    paragraphs: [
+      "These terms are governed by the laws of the Republic of Indonesia.",
+    ],
+  },
+  {
+    title: "Contact",
+    paragraphs: [
+      `Questions about these terms can be submitted through the Contact page${
+        site.email ? ` or by email at ${site.email}` : ""
+      }.`,
+    ],
+  },
 ];
 
 export default function TermsPage() {
@@ -36,7 +86,7 @@ export default function TermsPage() {
       <PageHero eyebrow="Legal" title="Terms & Conditions" />
       <LegalDocument
         updated="29 November 2026"
-        intro="Syarat dan ketentuan ini mengatur penggunaan website Notraz. Mohon dibaca sebelum menggunakan website."
+        intro="These terms and conditions govern your use of the Notraz website. Please read them before using the website."
         sections={sections}
       />
     </>

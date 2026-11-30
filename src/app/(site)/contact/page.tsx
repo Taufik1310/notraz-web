@@ -1,4 +1,3 @@
-
 import { Suspense } from "react";
 import {
   FaBagShopping,
@@ -16,7 +15,7 @@ import { site } from "@/lib/site";
 export const metadata = {
   title: "Contact",
   description:
-    "Hubungi Notraz lewat WhatsApp, Instagram, TikTok, atau Shopee.",
+    "Connect with Notraz on WhatsApp, Instagram, TikTok, or Shopee.",
 };
 
 async function ContactContent({
@@ -29,25 +28,25 @@ async function ContactContent({
   const channels = [
     {
       label: "WhatsApp",
-      value: "Chat dengan admin",
+      value: "Chat with our team",
       href: `https://wa.me/${site.whatsapp}`,
       icon: <FaWhatsapp />,
     },
     {
       label: "Instagram",
-      value: "Update drop & lookbook",
+      value: "Drop and lookbook updates",
       href: site.instagram,
       icon: <FaInstagram />,
     },
     {
       label: "TikTok",
-      value: "Konten & behind the scenes",
+      value: "Content and behind-the-scenes",
       href: site.tiktok,
       icon: <FaTiktok />,
     },
     {
       label: "Shopee",
-      value: "Toko resmi Notraz",
+      value: "Official Notraz Store",
       href: site.shopee,
       icon: <FaBagShopping />,
     },
@@ -65,9 +64,8 @@ async function ContactContent({
 
   return (
     <>
-      <PageHero eyebrow="Contact" title="Hubungi Kami">
-        Ada pertanyaan soal produk, pesanan, atau ide kolaborasi? Kami siap
-        membantu.
+      <PageHero eyebrow="Contact" title="Contact Us">
+        Have questions about our products, an order, or a collaboration idea? We’re here to help.
       </PageHero>
 
       <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 md:grid-cols-12 md:py-20">
@@ -98,12 +96,12 @@ async function ContactContent({
 
           <div className="border border-steel/20 p-4 text-sm">
             <p className="text-xs font-bold uppercase tracking-wider">
-              Lokasi
+              Location
             </p>
             <p className="mt-1 text-steel">{site.address}</p>
 
             <p className="mt-4 text-xs font-bold uppercase tracking-wider">
-              Jam layanan admin
+              Support Hours
             </p>
             <p className="mt-1 text-steel">{site.hours}</p>
           </div>
@@ -112,7 +110,7 @@ async function ContactContent({
         <Reveal className="md:col-span-7">
           <div className="border border-steel/20 bg-white p-6 md:p-8">
             <h2 className="mb-6 font-heading text-2xl font-bold uppercase">
-              Kirim Pesan
+              Send Message
             </h2>
             <ContactForm defaultTopic={topic} />
           </div>
