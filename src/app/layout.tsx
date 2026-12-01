@@ -8,12 +8,6 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const montserrat = Montserrat({ subsets: ["latin"], variable: "--font-montserrat", weight: ["600", "700"] });
 const openSans = Open_Sans({ subsets: ["latin"], variable: "--font-opensans", weight: ["400"] });
 
-/**
- * Type Machine – place the font files at public/fonts/:
- *   TypeMachine.woff2  (preferred)
- *   TypeMachine.ttf    (fallback)
- * Until the file is present the site falls back to Montserrat.
- */
 const typeMachine = localFont({
   src: [
     { path: "../../public/fonts/TypeMachine.woff2" },
