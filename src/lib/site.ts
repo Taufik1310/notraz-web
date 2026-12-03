@@ -1,6 +1,7 @@
 export const site = {
   name: "Notraz",
-  logo: "/brand/logo-white.png",
+  logoWhite: "/brand/logo-white.png",
+  logoBlack: "/brand/logo-black.png",
   /** Looping video logo used in the navbar (place file at /public/brand/logo.mp4) */
   logoVideo: "/brand/logo.mp4",
   instagram: process.env.NEXT_PUBLIC_INSTAGRAM_URL ?? "https://instagram.com/",

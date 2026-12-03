@@ -156,7 +156,7 @@ export default async function ProductPage({ params }: Props) {
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <p className="text-2xl font-bold">{rupiah(p.price)}</p>
               <span
-                className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${status[1]}`}
+                className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider bg-yellow-500 ${status[1]}`}
               >
                 {status[0]}
               </span>

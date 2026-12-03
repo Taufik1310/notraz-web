@@ -46,11 +46,11 @@ export default async function Footer() {
         <div className="grid gap-12 md:grid-cols-12">
           <div className="md:col-span-5">
             <Image
-              src={site.logo}
+              src={site.logoWhite}
               alt="Notraz"
               width={160}
               height={48}
-              className="h-12 w-auto"
+              className="h-32 w-auto"
             />
 
             <p className="mt-6 max-w-sm text-paper/60">

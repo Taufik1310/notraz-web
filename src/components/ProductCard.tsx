@@ -106,15 +106,15 @@ export default function ProductCard({ p }: { p: Product }) {
         )}
       </div>
 
-      <div className="mt-3 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          {p.category && (
+      <div className="mt-3 flex flex-col items-start justify-between gap-3">
+        <div className="min-w-0 max-w-full">
+          {/* {p.category && (
             <p className="text-[10px] uppercase tracking-[0.25em] text-steel/50">
               {p.category.name}
             </p>
-          )}
+          )} */}
 
-          <h3 className="truncate text-sm font-semibold uppercase tracking-wide">
+          <h3 className="truncate text-xs font-semibold uppercase tracking-wide">
             {p.name}
           </h3>
         </div>

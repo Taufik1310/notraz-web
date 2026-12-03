@@ -10,7 +10,7 @@ import {
 import { photoshoot } from "@/lib/site";
 import PhotoCarousel from "@/components/PhotoCarousel";
 import NewDropSection from "@/components/NewDropSection";
-import ComingSoonSection from "@/components/ComingSoonSection";
+// import ComingSoonSection from "@/components/ComingSoonSection";
 
 function FeaturedSection({
   title,
@@ -83,7 +83,7 @@ export default async function Home() {
 
       <NewDropSection products={latest.data} />
 
-      <ComingSoonSection />
+      {/* <ComingSoonSection /> */}
 
       <PhotoCarousel images={photoshoot} />
 

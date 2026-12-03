@@ -44,26 +44,26 @@ export default function PhotoCarousel({ images }: { images: Photo[] }) {
 
   const pad = (n: number) => String(n).padStart(2, "0");
   const arrow =
-    "flex h-12 w-12 items-center justify-center border border-paper/40 text-xl transition hover:bg-paper hover:text-ink";
+    "flex h-12 w-12 items-center justify-center border border-ink/40 text-xl transition hover:bg-paper hover:text-ink";
 
   return (
     <section
-      className="mt-20 bg-ink py-16 text-paper"
+      className="mt-10 bg-transparent text-ink"
       aria-roledescription="carousel"
       aria-label="Notraz photoshoot gallery"
     >
-      <div className="mx-auto mb-8 flex max-w-7xl items-end justify-between px-4">
+      <div className="mx-auto mb-4 flex max-w-7xl items-end justify-between px-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.4em] text-paper/50">
+          {/* <p className="text-xs uppercase tracking-[0.4em] text-paper/50">
             Lookbook
-          </p>
+          </p> */}
           <h2 className="mt-1 text-3xl font-bold uppercase tracking-tight md:text-5xl">
-            Photoshoot
+            LOOKBOOK
           </h2>
         </div>
         <p className="font-heading text-lg font-bold tabular-nums">
           {pad(selected + 1)}{" "}
-          <span className="text-paper/40">/ {pad(images.length)}</span>
+          <span className="text-ink/40">/ {pad(images.length)}</span>
         </p>
       </div>
 
@@ -72,7 +72,7 @@ export default function PhotoCarousel({ images }: { images: Photo[] }) {
           {images.map((img, i) => (
             <div
               key={img.src}
-              className="min-w-0 flex-[0_0_88%] px-2 md:flex-[0_0_72%] lg:flex-[0_0_62%]"
+              className="min-w-0 flex-[0_0_80%] md:flex-[0_0_72%] lg:flex-[0_0_62%]"
               aria-roledescription="slide"
               aria-label={`${i + 1} of ${images.length}`}
             >

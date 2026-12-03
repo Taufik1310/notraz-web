@@ -35,7 +35,7 @@ export default function BuyPanel({ product }: { product: Product }) {
   const missing = hasVariants && !selected && !soldOut;
   const outOfStock = !!selected && selected.stock <= 0;
   const disabled = soldOut || outOfStock || !product.shopee_url;
-  const label = soldOut ? "Sold Out" : missing ? "Select size first" : outOfStock ? "Out of stock" : "Buy on Shopee";
+  const label = soldOut ? "Sold Out" : missing ? "Select size first" : outOfStock ? "Out of stock" : "Buy Now";
 
   useEffect(() => {
     const el = anchor.current;
@@ -77,7 +77,7 @@ export default function BuyPanel({ product }: { product: Product }) {
   const waHref = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(waText)}`;
 
   const cta = (compact: boolean) => {
-    const cls = `flex items-center justify-center gap-2 text-sm font-bold uppercase tracking-[0.2em] transition ${
+    const cls = `flex items-center justify-center gap-2 text-xl font-bold uppercase tracking-[0.2em] transition ${
       compact ? "px-5 py-3" : "w-full py-4"}`;
     if (missing) return <button onClick={pick} className={`${cls} bg-ink text-paper hover:bg-steel`}>{label}</button>;
     if (disabled) return <button disabled className={`${cls} cursor-not-allowed bg-steel/20 text-steel/50`}>{label}</button>;
@@ -117,8 +117,8 @@ export default function BuyPanel({ product }: { product: Product }) {
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
             {options.map((v) => (
               <button key={v.id} disabled={v.stock <= 0} aria-pressed={v.size === size} onClick={() => setSize(v.size)}
-                className={`border py-3 text-sm font-bold transition disabled:cursor-not-allowed disabled:border-steel/10 disabled:text-steel/25 disabled:line-through ${
-                  v.size === size ? "border-ink bg-ink text-paper" : "border-steel/30 hover:border-ink"}`}>
+                className={`border-2 py-3 text-xl font-bold transition cursor-pointer disabled:cursor-not-allowed disabled:border-steel/10 disabled:text-steel/25 disabled:line-through ${
+                  v.size === size ? "border-ink bg-ink text-paper" : "border-steel hover:border-ink"}`}>
                 {v.size}
               </button>
             ))}

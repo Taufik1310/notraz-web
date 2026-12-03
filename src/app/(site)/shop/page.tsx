@@ -44,7 +44,7 @@ export default async function ShopPage({
 
   return (
     <>
-      <section className="bg-ink text-paper">
+      {/* <section className="bg-ink text-paper">
         <div className="mx-auto max-w-7xl px-4 py-14 md:py-20">
           <p className="text-xs uppercase tracking-[0.4em] text-paper/50">
             {sp.search
@@ -68,11 +68,14 @@ export default async function ShopPage({
             </p>
           )}
         </div>
-      </section>
-
+      </section> */}
       <Filters key={sp.search ?? ""} categories={categories} />
+      
+      <h1 className="mt-6 px-4 font-heading text-4xl font-bold uppercase leading-none md:text-7xl">
+        {sp.search ? `“${sp.search}”` : category?.name ?? "Shop All"}
+      </h1>
 
-      <div className="mx-auto max-w-7xl px-4 py-10">
+      <div className="mx-auto max-w-7xl px-4 pt-2 pb-10">
         <div className="mb-6 flex items-center justify-between text-xs uppercase tracking-wider text-steel/60">
           <p>
             {total

@@ -97,7 +97,7 @@ export default function ProductGallery({
             {images.map((img, i) => (
               <div
                 key={img.id}
-                className="relative aspect-4/5 min-w-0 flex-[0_0_100%] cursor-zoom-in"
+                className="relative aspect-square min-w-0 flex-[0_0_100%] cursor-zoom-in"
                 onClick={() => setZoom(true)}
               >
                 <Image

@@ -13,7 +13,7 @@ export default function TopTape() {
       <div className="absolute left-1/2 top-1/2 w-[2400px] -translate-x-1/2 -translate-y-1/2">
         <TextLoop
           text="NOTRAZ WORLD 351"
-          separator="✦"
+          separator=""
           shape="line"
           speed={60}
           draggable

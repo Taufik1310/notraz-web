@@ -11,10 +11,9 @@ export default function NewDropSection({ products }: { products: Product[] }) {
   if (!products.length) return null;
 
   return (
-    <section className="pt-20">
-      {/* Header */}
+    <section className="mt-10">
       <div className="mx-auto max-w-7xl px-4">
-        <div className="mb-8 flex items-end justify-between">
+        <div className="mb-4 flex items-end justify-between">
           <h2 className="text-3xl font-bold uppercase tracking-tight md:text-4xl">
             New Drop
           </h2>
@@ -24,7 +23,6 @@ export default function NewDropSection({ products }: { products: Product[] }) {
         </div>
       </div>
 
-      {/* Mobile: horizontal scroll, each card = 75vw */}
       <div
         ref={scrollRef}
         className="
@@ -38,7 +36,7 @@ export default function NewDropSection({ products }: { products: Product[] }) {
           <div
             key={p.id}
             className="
-              w-[75vw] shrink-0 snap-start
+              w-[45vw] shrink-0 snap-start
               md:w-auto md:shrink md:snap-align-none
             "
           >

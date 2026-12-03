@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useLenis } from "lenis/react";
 import { FaInstagram, FaTiktok } from "react-icons/fa6";
 import { nav, site } from "@/lib/site";
+import Image from "next/image";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -30,7 +31,6 @@ function SearchIcon() {
   );
 }
 
-/** Looping video logo shown in the navbar */
 function LogoVideo({ className }: { className: string }) {
   return (
     <video
@@ -45,6 +45,10 @@ function LogoVideo({ className }: { className: string }) {
   );
 }
 
+const Logo = ({ className }: { className: string }) => (
+  <Image src={site.logoBlack} alt="Notraz" width={160} height={48} priority className={className} />
+);
+
 export default function Navbar() {
   const router = useRouter();
   const lenis = useLenis();
@@ -52,7 +56,6 @@ export default function Navbar() {
   const [search, setSearch] = useState(false);
   const [q, setQ] = useState("");
 
-  // lock scroll when menu / search is open
   useEffect(() => {
     const locked = menu || search;
     document.body.style.overflow = locked ? "hidden" : "";
@@ -79,16 +82,15 @@ export default function Navbar() {
 
   return (
     <>
-      {/* White navbar */}
       <header className="sticky top-0 z-50 border-b border-black/10 bg-white text-ink">
-        <nav aria-label="Main navigation" className="mx-auto grid h-16 max-w-7xl grid-cols-3 items-center px-4">
+        <nav aria-label="Main navigation" className="mx-auto grid h-17 max-w-7xl grid-cols-3 items-center px-4">
           <button onClick={() => setMenu(true)} aria-label="Open menu" aria-expanded={menu}
             className="group -ml-2 justify-self-start p-2">
             <MenuIcon open={false} />
           </button>
 
           <Link href="/" aria-label="Notraz, go to home" className="justify-self-center">
-            <LogoVideo className="h-9 w-auto object-contain" />
+            <Logo className="h-17 w-auto" />
           </Link>
 
           <button onClick={() => setSearch(true)} aria-label="Search products" className="-mr-2 justify-self-end p-2">
@@ -97,7 +99,6 @@ export default function Navbar() {
         </nav>
       </header>
 
-      {/* Drawer menu */}
       <AnimatePresence>
         {menu && (
           <>

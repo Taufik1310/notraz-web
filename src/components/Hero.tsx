@@ -10,8 +10,8 @@ export default function Hero() {
       <h1 className="sr-only">Notraz — Street 4 Life</h1>
       <div className="absolute inset-x-0 bottom-12 flex justify-center">
         <Link href="/shop"
-          className="bg-paper px-10 py-4 text-sm font-bold uppercase tracking-[0.25em] text-ink transition-all duration-300 hover:bg-white hover:tracking-[0.35em]">
-          Shop Now
+          className="bg-transparent border-4 border-paper px-10 py-4 text-sm font-bold uppercase tracking-[0.25em] text-paper transition-all duration-300 hover:bg-white hover:tracking-[0.35em] hover:text-ink">
+          Shop All
         </Link>
       </div>
     </section>
