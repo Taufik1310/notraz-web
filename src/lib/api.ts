@@ -24,10 +24,17 @@ export type ComingSoonItem = {
   images: { id: number; url: string }[];
 };
 
-async function get<T>(path: string, revalidate = 60): Promise<T | null> {
-  const res = await fetch(`${API}${path}`, { next: { revalidate }, headers: { Accept: "application/json" } });
+async function get<T>(path: string): Promise<T | null> {
+  const res = await fetch(`${API}${path}`, {
+    cache: "no-store",
+    headers: {
+      Accept: "application/json",
+    },
+  });
+
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`API error ${res.status}`);
+
   return res.json();
 }
 
