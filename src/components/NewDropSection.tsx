@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -8,7 +9,13 @@ import type { Product } from "@/lib/api";
 export default function NewDropSection({ products }: { products: Product[] }) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  if (!products.length) return null;
+  const sortedProducts = [...products].sort(
+    (a, b) =>
+      new Date(a.created_at).getTime() -
+      new Date(b.created_at).getTime()
+  );
+
+  if (!sortedProducts.length) return null;
 
   return (
     <section className="mt-10">
@@ -32,7 +39,7 @@ export default function NewDropSection({ products }: { products: Product[] }) {
           md:mx-auto md:max-w-7xl md:grid md:grid-cols-4 md:overflow-visible md:gap-x-4 md:gap-y-10 md:pb-0 md:snap-none
         "
       >
-        {products.map((p) => (
+        {sortedProducts.map((p) => (
           <div
             key={p.id}
             className="
