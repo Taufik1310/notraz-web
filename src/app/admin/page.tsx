@@ -1,66 +1,212 @@
 "use client";
-import { useEffect, useState } from "react";
+
+import { useEffect, useMemo, useState } from "react";
 import { adminFetch } from "@/lib/admin";
 
-type Dash = {
-  active_products: number; categories: number; total_stock: number; clicks_30d: number;
-  clicks_per_day: { day: string; total: number }[];
-  top_products: { name: string; total: number }[];
-  needs_attention: { id: number; name: string; stock: number; status: string }[];
-};
+import {
+  AdminButton,
+  AdminError,
+  AdminPageHeading,
+} from "@/components/admin";
 
-export default function Overview() {
-  const [d, setD] = useState<Dash | null>(null);
-  useEffect(() => { adminFetch<Dash>("/dashboard").then(setD); }, []);
-  if (!d) return <p>Memuat…</p>;
+import {
+  DashboardStats,
+  DashboardClickChart,
+  DashboardTopProducts,
+  DashboardStockAlerts,
+} from "@/components/admin/dashboard";
 
-  const max = Math.max(1, ...d.clicks_per_day.map((c) => Number(c.total)));
-  const stats: [string, number][] = [
-    ["Produk aktif", d.active_products], ["Kategori", d.categories],
-    ["Total stok", d.total_stock], ["Klik Buy Now (30 hari)", d.clicks_30d],
-  ];
+import type {
+  DashboardData,
+  DashboardStat,
+} from "@/components/admin/dashboard";
 
+function DashboardLoading() {
   return (
-    <div className="space-y-8">
-      <h1 className="text-2xl font-bold uppercase">Overview</h1>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {stats.map(([label, value]) => (
-          <div key={label} className="bg-white p-4 shadow-sm">
-            <p className="text-xs uppercase text-steel/60">{label}</p>
-            <p className="mt-1 text-2xl font-bold">{value}</p>
-          </div>
-        ))}
-      </div>
+    <div className="space-y-6">
+      {/* STATISTICS */}
+      <section className="space-y-4">
+        <div className="h-4 w-32 animate-pulse bg-neutral-100" />
 
-      <section className="bg-white p-4 shadow-sm">
-        <h2 className="mb-4 text-sm font-bold uppercase">Klik per hari</h2>
-        <div className="flex h-32 items-end gap-1">
-          {d.clicks_per_day.map((c) => (
-            <div key={c.day} title={`${c.day}: ${c.total}`} className="flex-1 bg-ink"
-              style={{ height: `${(Number(c.total) / max) * 100}%` }} />
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div
+              key={index}
+              className="h-32 animate-pulse border border-neutral-200 bg-neutral-100"
+            />
           ))}
         </div>
       </section>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className="bg-white p-4 shadow-sm">
-          <h2 className="mb-3 text-sm font-bold uppercase">Produk terlaris (klik)</h2>
-          <ol className="space-y-1 text-sm">
-            {d.top_products.map((t) => <li key={t.name} className="flex justify-between"><span>{t.name}</span><b>{t.total}</b></li>)}
-          </ol>
-        </section>
-        <section className="bg-white p-4 shadow-sm">
-          <h2 className="mb-3 text-sm font-bold uppercase">Perlu tindakan (stok)</h2>
-          <ul className="space-y-1 text-sm">
-            {d.needs_attention.map((p) => (
-              <li key={p.id} className="flex justify-between">
-                <span>{p.name}</span>
-                <b className={p.status === "sold_out" ? "text-red-600" : "text-amber-600"}>{p.stock}</b>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {/* CHART */}
+      <div className="h-72 animate-pulse border border-neutral-200 bg-neutral-100" />
+
+      {/* LOWER CONTENT */}
+      <div className="grid gap-4 xl:grid-cols-2">
+        <div className="h-64 animate-pulse border border-neutral-200 bg-neutral-100" />
+
+        <div className="h-64 animate-pulse border border-neutral-200 bg-neutral-100" />
       </div>
     </div>
+  );
+}
+
+export default function Overview() {
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+
+  // INITIAL FETCH
+  useEffect(() => {
+    let cancelled = false;
+
+    async function fetchDashboard() {
+      try {
+        const result = await adminFetch<DashboardData>("/dashboard");
+
+        if (!cancelled) {
+          setData(result);
+          setError("");
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Gagal memuat dashboard."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void fetchDashboard();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // MANUAL REFRESH
+  async function refreshDashboard() {
+    setRefreshing(true);
+    setError("");
+
+    try {
+      const result = await adminFetch<DashboardData>("/dashboard");
+
+      setData(result);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal memperbarui dashboard."
+      );
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  // STATISTICS
+  const stats: DashboardStat[] = useMemo(() => {
+    if (!data) return [];
+
+    return [
+      {
+        label: "Produk aktif",
+        value: data.active_products,
+        note: "Produk yang ditampilkan",
+      },
+      {
+        label: "Kategori",
+        value: data.categories,
+        note: "Total kategori toko",
+      },
+      {
+        label: "Total stok",
+        value: data.total_stock,
+        note: "Unit tersedia",
+      },
+      {
+        label: "Buy Now",
+        value: data.clicks_30d,
+        note: "Klik dalam 30 hari",
+      },
+    ];
+  }, [data]);
+
+  return (
+    <main className="space-y-8 pb-10">
+      {/* PAGE HEADING */}
+      <AdminPageHeading
+        eyebrow="OVERVIEW / MANAGEMENT"
+        title="Dashboard"
+        description="Pantau performa toko, aktivitas produk, dan kondisi inventori."
+      />
+
+      {/* STATISTICS */}
+      {data && <DashboardStats stats={stats} />}
+
+      {/* PERFORMANCE */}
+      <section className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500">
+            STORE PERFORMANCE
+          </p>
+
+          <AdminButton
+            type="button"
+            variant="secondary"
+            onClick={() => void refreshDashboard()}
+            disabled={loading || refreshing}
+          >
+            {refreshing ? "Memperbarui..." : "↻ Refresh"}
+          </AdminButton>
+        </div>
+
+        {/* ERROR */}
+        {error && (
+          <AdminError
+            message={error}
+            onRetry={() => void refreshDashboard()}
+          />
+        )}
+
+        {/* LOADING */}
+        {loading && !data ? (
+          <DashboardLoading />
+        ) : data ? (
+          <div className="space-y-6">
+            {/* CLICK CHART */}
+            <DashboardClickChart
+              clicks={data.clicks_per_day ?? []}
+            />
+
+            {/* LOWER PANELS */}
+            <div className="grid gap-4 xl:grid-cols-2">
+              <DashboardTopProducts
+                products={data.top_products ?? []}
+              />
+
+              <DashboardStockAlerts
+                products={data.needs_attention ?? []}
+              />
+            </div>
+          </div>
+        ) : (
+          !error && (
+            <div className="border border-neutral-200 bg-white p-8 text-center">
+              <p className="text-sm text-neutral-500">
+                Data dashboard belum tersedia.
+              </p>
+            </div>
+          )
+        )}
+      </section>
+    </main>
   );
 }

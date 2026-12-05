@@ -3,29 +3,37 @@
 
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/admin";
-import { rupiah } from "@/lib/api";
+import {
+  AdminError,
+  AdminPageHeading,
+} from "@/components/admin";
 
-type Report = {
-  from: string;
-  to: string;
-  total_clicks: number;
-  products: {
-    name: string | null;
-    price: number | null;
-    clicks: number;
-  }[];
-};
+import {
+  ReportStats,
+  ReportDateFilter,
+  ReportTable,
+  getLocalDate,
+  getDaysAgo,
+  createReportCsv,
+} from "@/components/admin/reports";
 
-const today = () => new Date().toISOString().slice(0, 10);
+import type { ReportData } from "@/components/admin/reports";
 
-const daysAgo = (n: number) =>
-  new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+function formatDate(value: string) {
+  if (!value) return "-";
+
+  return new Date(`${value}T00:00:00`).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
 
 export default function ReportsPage() {
-  const [from, setFrom] = useState(daysAgo(29));
-  const [to, setTo] = useState(today());
+  const [from, setFrom] = useState(getDaysAgo(29));
+  const [to, setTo] = useState(getLocalDate());
 
-  const [data, setData] = useState<Report | null>(null);
+  const [data, setData] = useState<ReportData | null>(null);
   const [error, setError] = useState("");
   const [loadedRange, setLoadedRange] = useState("");
 
@@ -36,7 +44,9 @@ export default function ReportsPage() {
     let active = true;
     const range = `${from}_${to}`;
 
-    adminFetch<Report>(`/reports?from=${from}&to=${to}`)
+    adminFetch<ReportData>(
+      `/reports?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
+    )
       .then((result) => {
         if (!active) return;
 
@@ -44,11 +54,15 @@ export default function ReportsPage() {
         setError("");
         setLoadedRange(range);
       })
-      .catch((err) => {
+      .catch((err: unknown) => {
         if (!active) return;
 
         setData(null);
-        setError((err as Error).message);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Gagal memuat laporan."
+        );
         setLoadedRange(range);
       });
 
@@ -58,154 +72,117 @@ export default function ReportsPage() {
   }, [from, to]);
 
   function exportCsv() {
-    if (!data) return;
+    if (!data || !data.products.length || loading) return;
 
-    const rows = data.products.map(
-      (p) =>
-        `"${(p.name ?? "").replace(/"/g, '""')}",${p.price ?? 0},${p.clicks}`
-    );
+    const csv = createReportCsv(data.products);
+    const blob = new Blob([csv], {
+      type: "text/csv;charset=utf-8;",
+    });
 
-    const csv = [
-      "Produk,Harga,Klik Buy Now",
-      ...rows,
-    ].join("\n");
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
 
-    const url = URL.createObjectURL(
-      new Blob([csv], { type: "text/csv;charset=utf-8;" })
-    );
+    link.href = url;
+    link.download = `laporan-notraz-${data.from}_${data.to}.csv`;
 
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `laporan-notraz-${data.from}_${data.to}.csv`;
-
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
 
     URL.revokeObjectURL(url);
   }
 
+  function retry() {
+    setLoadedRange("");
+    setError("");
+  }
+
+  function resetDate() {
+    setFrom(getDaysAgo(29));
+    setTo(getLocalDate());
+  }
+
   return (
-    <div className="max-w-3xl space-y-6">
-      <h1 className="text-2xl font-bold uppercase">
-        Reports
-      </h1>
+    <main className="mx-auto w-full max-w-6xl space-y-8 pb-10">
+      <AdminPageHeading
+        eyebrow="PERFORMANCE ANALYTICS"
+        title="Reports"
+        description="Pantau performa klik Buy Now produk NOTRAZ."
+      />
 
-      {/* Filter Periode */}
-      <div className="flex flex-wrap items-end gap-3 text-xs">
-        <label>
-          Dari
-          <input
-            type="date"
-            value={from}
-            max={to}
-            onChange={(e) => setFrom(e.target.value)}
-            className="mt-1 block border border-steel/30 bg-white px-3 py-2 text-sm"
-          />
-        </label>
+      <ReportDateFilter
+        from={from}
+        to={to}
+        loading={loading}
+        onFromChange={setFrom}
+        onToChange={setTo}
+        onExport={exportCsv}
+        onReset={resetDate}
+        maxDate={getLocalDate()}
+      />
 
-        <label>
-          Sampai
-          <input
-            type="date"
-            value={to}
-            min={from}
-            onChange={(e) => setTo(e.target.value)}
-            className="mt-1 block border border-steel/30 bg-white px-3 py-2 text-sm"
-          />
-        </label>
+      <p className="text-xs text-neutral-500">
+        Periode laporan: {formatDate(from)} – {formatDate(to)}
+      </p>
 
-        <button
-          onClick={exportCsv}
-          disabled={!data?.products.length || loading}
-          className="bg-ink px-4 py-2 text-sm font-bold uppercase text-paper disabled:opacity-40"
-        >
-          Export CSV
-        </button>
-      </div>
-
-      {/* Error */}
       {error && (
-        <p role="alert" className="text-sm text-red-600">
-          {error}
-        </p>
+        <AdminError
+          message={error}
+          onRetry={retry}
+        />
       )}
 
-      {/* Loading */}
       {loading ? (
         <div className="space-y-4">
-          <div className="h-24 animate-pulse bg-white" />
-          <div className="h-48 animate-pulse bg-white" />
+          <div className="h-32 animate-pulse bg-neutral-200" />
+          <div className="h-20 animate-pulse bg-neutral-200" />
+          <div className="h-64 animate-pulse bg-neutral-200" />
 
-          <p className="text-center text-sm text-steel">
+          <p className="text-center text-sm text-neutral-500">
             Memuat laporan...
           </p>
         </div>
       ) : data ? (
         <>
-          {/* Total Klik */}
-          <div className="bg-white p-4 shadow-sm">
-            <p className="text-xs uppercase text-steel/60">
-              Total klik Buy Now
-            </p>
+          <ReportStats data={data} />
 
-            <p className="text-3xl font-bold">
-              {data.total_clicks}
-            </p>
-          </div>
+          <section className="space-y-5">
+            <div className="flex flex-col gap-2 border-b border-neutral-300 pb-4 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-neutral-500">
+                  ANALYTICS / PRODUCTS
+                </p>
 
-          {/* Tabel Laporan */}
-          <div className="overflow-x-auto bg-white shadow-sm">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b text-xs uppercase text-steel/60">
-                <tr>
-                  <th className="p-3">Produk</th>
-                  <th>Harga</th>
-                  <th className="pr-3 text-right">
-                    Klik
-                  </th>
-                </tr>
-              </thead>
+                <h2 className="mt-2 text-xl font-black tracking-tight text-neutral-950">
+                  Performa Produk
+                </h2>
 
-              <tbody>
-                {data.products.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={3}
-                      className="p-4 text-steel/60"
-                    >
-                      Belum ada klik pada periode ini.
-                    </td>
-                  </tr>
-                )}
+                <p className="mt-1 text-sm text-neutral-500">
+                  Rincian klik Buy Now berdasarkan produk.
+                </p>
+              </div>
 
-                {data.products.map((p, i) => (
-                  <tr
-                    key={i}
-                    className="border-b last:border-0"
-                  >
-                    <td className="p-3 font-semibold">
-                      {p.name ?? "(produk dihapus)"}
-                    </td>
+              <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                {data.products.length} Produk
+              </p>
+            </div>
 
-                    <td>
-                      {p.price ? rupiah(p.price) : "-"}
-                    </td>
+            <ReportTable
+              products={data.products}
+              loading={false}
+            />
+          </section>
 
-                    <td className="pr-3 text-right font-bold">
-                      {p.clicks}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <p className="border-t border-neutral-200 pt-4 text-center text-xs text-neutral-500">
+            Data laporan berdasarkan periode {formatDate(data.from)} sampai{" "}
+            {formatDate(data.to)}.
+          </p>
         </>
       ) : !error ? (
-        <p className="py-12 text-center text-sm text-steel">
+        <p className="py-16 text-center text-sm text-neutral-500">
           Tidak ada data laporan.
         </p>
       ) : null}
-    </div>
+    </main>
   );
 }

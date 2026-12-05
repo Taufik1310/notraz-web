@@ -1,61 +1,173 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
-import { adminFetch } from "@/lib/admin";
 
-type Row = { product_id: number; variant_id: number | null; name: string; label: string | null; stock: number; low: boolean };
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { adminFetch } from "@/lib/admin";
+import {
+  AdminButton,
+  AdminError,
+  AdminPageHeading,
+} from "@/components/admin";
+
+import {
+  InventoryStats,
+  InventoryFilters,
+  InventoryList,
+  filterInventory,
+  getInventoryError,
+  getInventoryKey,
+} from "@/components/admin/inventory";
+
+import type {
+  InventoryRowData,
+  StockFilter,
+} from "@/components/admin/inventory";
 
 export default function InventoryPage() {
-  const [rows, setRows] = useState<Row[]>([]);
-  const [amount, setAmount] = useState<Record<string, string>>({});
+  const [rows, setRows] = useState<InventoryRowData[]>([]);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<StockFilter>("all");
+  const [loading, setLoading] = useState(true);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState("");
 
-  const load = useCallback(() => adminFetch<Row[]>("/inventory").then(setRows), []);
-  useEffect(() => { load(); }, [load]);
-
-  async function adjust(r: Row, key: string, sign: 1 | -1) {
-    const n = parseInt(amount[key] ?? "", 10);
-    if (!n || n < 1) return;
+  const load = useCallback(async () => {
+    setLoading(true);
     setError("");
+
     try {
-      await adminFetch<{ stock: number }>("/inventory/adjust", {
-        method: "POST",
-        body: JSON.stringify({ product_id: r.product_id, variant_id: r.variant_id, change: sign * n, note: "Penyesuaian manual" }),
+      const result = await adminFetch<InventoryRowData[]>("/inventory");
+      setRows(result);
+    } catch (err) {
+      setError(getInventoryError(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    adminFetch<InventoryRowData[]>("/inventory")
+      .then((result) => {
+        if (!cancelled) {
+          setRows(result);
+          setError("");
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(getInventoryError(err));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
       });
-      setAmount((a) => ({ ...a, [key]: "" }));
-      load();
-    } catch (err) { setError((err as Error).message); }
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const filteredRows = useMemo(
+    () => filterInventory(rows, search, filter),
+    [rows, search, filter]
+  );
+
+  async function adjustStock(
+    row: InventoryRowData,
+    amount: number,
+    direction: 1 | -1
+  ) {
+    const change = amount * direction;
+    const key = getInventoryKey(row);
+
+    const action = direction === 1 ? "menambahkan" : "mengurangi";
+
+    if (
+      !window.confirm(
+        `Yakin ingin ${action} stok "${row.name}" sebanyak ${amount} unit?`
+      )
+    ) {
+      return;
+    }
+
+    setBusyKey(key);
+    setError("");
+
+    try {
+      await adminFetch("/inventory/adjust", {
+        method: "POST",
+        body: JSON.stringify({
+          product_id: row.product_id,
+          variant_id: row.variant_id,
+          change,
+          note: "Penyesuaian manual",
+        }),
+      });
+
+      await load();
+    } catch (err) {
+      setError(getInventoryError(err));
+    } finally {
+      setBusyKey(null);
+    }
   }
 
   return (
-    <div>
-      <h1 className="mb-6 text-2xl font-bold uppercase">Inventory</h1>
-      {error && <p role="alert" className="mb-4 text-sm text-red-600">{error}</p>}
-      <div className="overflow-x-auto bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b text-xs uppercase text-steel/60">
-            <tr><th className="p-3">Produk</th><th>Varian</th><th>Stok</th><th>Ubah stok</th></tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => {
-              const key = `${r.product_id}-${r.variant_id ?? 0}`;
-              return (
-                <tr key={key} className="border-b last:border-0">
-                  <td className="p-3 font-semibold">{r.name}</td>
-                  <td>{r.label || "-"}</td>
-                  <td className={r.low ? "font-bold text-red-600" : ""}>{r.stock}{r.low && " ⚠"}</td>
-                  <td className="flex gap-2 py-2">
-                    <input type="number" min={1} aria-label="Jumlah" value={amount[key] ?? ""}
-                      onChange={(e) => setAmount((a) => ({ ...a, [key]: e.target.value }))}
-                      className="w-20 border border-steel/30 px-2 py-1" />
-                    <button onClick={() => adjust(r, key, 1)} className="bg-ink px-3 text-paper">+</button>
-                    <button onClick={() => adjust(r, key, -1)} className="border border-ink px-3">−</button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+    <main className="space-y-8 pb-10">
+      <AdminPageHeading
+        eyebrow="OPERATIONS / INVENTORY"
+        title="Inventory"
+        description="Pantau ketersediaan produk dan lakukan penyesuaian stok."
+      />
+
+      <InventoryStats rows={rows} />
+
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500">
+            INVENTORY MANAGEMENT
+          </p>
+
+          <AdminButton
+            type="button"
+            variant="secondary"
+            onClick={() => void load()}
+            disabled={loading}
+          >
+            {loading ? "Memuat..." : "↻ Refresh"}
+          </AdminButton>
+        </div>
+
+        {error && (
+          <AdminError
+            message={error}
+            onRetry={() => void load()}
+          />
+        )}
+
+        <InventoryFilters
+          search={search}
+          filter={filter}
+          onSearchChange={setSearch}
+          onFilterChange={setFilter}
+        />
+
+        <InventoryList
+          rows={filteredRows}
+          loading={loading}
+          busyKey={busyKey}
+          onAdjust={adjustStock}
+        />
+
+        {!loading && filteredRows.length > 0 && (
+          <p className="border-t border-neutral-200 pt-4 text-xs text-neutral-500">
+            Menampilkan {filteredRows.length} dari {rows.length} item inventaris.
+          </p>
+        )}
       </div>
-    </div>
+    </main>
   );
 }

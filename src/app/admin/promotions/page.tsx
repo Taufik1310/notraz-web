@@ -1,122 +1,320 @@
 "use client";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+
+import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
+
 import { adminFetch } from "@/lib/admin";
 
-type Promo = {
-  id: number; title: string; description: string | null; image_url: string | null;
-  link_url: string | null; starts_at: string | null; ends_at: string | null; is_active: boolean;
-};
+import {
+  AdminPageHeading,
+  AdminLoading,
+  AdminError,
+  AdminEmptyState,
+} from "@/components/admin";
 
-const blank = { title: "", description: "", image_url: "", link_url: "", starts_at: "", ends_at: "", is_active: true };
-const input = "w-full border border-steel/30 bg-white px-3 py-2 text-sm";
+import {
+  PromotionStats,
+  PromotionForm,
+  PromotionCard,
+  PromotionTable,
+  PromotionDeleteDialog,
+  blankPromotionForm,
+  dateInputValue,
+  getErrorMessage,
+} from "@/components/admin/promotions";
+
+import type {
+  Promo,
+  PromotionFormState,
+} from "@/components/admin/promotions";
 
 export default function PromotionsPage() {
   const [items, setItems] = useState<Promo[]>([]);
-  const [form, setForm] = useState(blank);
+  const [form, setForm] = useState<PromotionFormState>({
+    ...blankPromotionForm,
+  });
+
   const [editId, setEditId] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Promo | null>(null);
 
-  const load = useCallback(() => adminFetch<Promo[]>("/promotions").then(setItems), []);
-  useEffect(() => { load(); }, [load]);
+  const load = useCallback(async () => {
+    setLoading(true);
 
-  const set = (k: keyof typeof blank, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
+    try {
+      const result = await adminFetch<Promo[]>("/promotions");
+      setItems(result);
+      setError("");
+    } catch (err) {
+      setError(getErrorMessage(err, "Gagal memuat promosi."));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  function edit(p: Promo) {
-    setEditId(p.id);
-    setForm({
-      title: p.title, description: p.description ?? "", image_url: p.image_url ?? "",
-      link_url: p.link_url ?? "", starts_at: p.starts_at?.slice(0, 10) ?? "",
-      ends_at: p.ends_at?.slice(0, 10) ?? "", is_active: p.is_active,
-    });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  useEffect(() => {
+    let cancelled = false;
+
+    adminFetch<Promo[]>("/promotions")
+      .then((result) => {
+        if (!cancelled) {
+          setItems(result);
+          setError("");
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(getErrorMessage(err, "Gagal memuat promosi."));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function updateField<K extends keyof PromotionFormState>(
+    key: K,
+    value: PromotionFormState[K]
+  ) {
+    setForm((current: PromotionFormState) => ({
+      ...current,
+      [key]: value,
+    }));
   }
 
-  function reset() { setEditId(null); setForm(blank); setError(""); }
-
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
+  function reset() {
+    setEditId(null);
+    setForm({ ...blankPromotionForm });
     setError("");
+  }
+
+  function edit(promo: Promo) {
+    setEditId(promo.id);
+
+    setForm({
+      title: promo.title,
+      description: promo.description ?? "",
+      image_url: promo.image_url ?? "",
+      link_url: promo.link_url ?? "",
+      starts_at: dateInputValue(promo.starts_at),
+      ends_at: dateInputValue(promo.ends_at),
+      is_active: promo.is_active,
+    });
+
+    document.getElementById("promotion-editor")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (
+      form.ends_at &&
+      form.starts_at &&
+      form.ends_at < form.starts_at
+    ) {
+      setError("Tanggal selesai tidak boleh sebelum tanggal mulai.");
+      return;
+    }
+
+    setSaving(true);
+    setError("");
+
     try {
       const payload = {
-        title: form.title,
-        description: form.description || null,
-        image_url: form.image_url || null,
-        link_url: form.link_url || null,
+        title: form.title.trim(),
+        description: form.description.trim() || null,
+        image_url: form.image_url.trim() || null,
+        link_url: form.link_url.trim() || null,
         starts_at: form.starts_at || null,
-        ends_at: form.ends_at ? `${form.ends_at} 23:59:59` : null, // berlaku sampai akhir hari
+        ends_at: form.ends_at
+          ? `${form.ends_at} 23:59:59`
+          : null,
         is_active: form.is_active,
       };
-      await adminFetch<Promo>(editId ? `/promotions/${editId}` : "/promotions", {
-        method: editId ? "PUT" : "POST",
-        body: JSON.stringify(payload),
-      });
+
+      await adminFetch<Promo>(
+        editId ? `/promotions/${editId}` : "/promotions",
+        {
+          method: editId ? "PUT" : "POST",
+          body: JSON.stringify(payload),
+        }
+      );
+
       reset();
-      load();
+      await load();
     } catch (err) {
-      setError((err as Error).message);
+      setError(getErrorMessage(err, "Gagal menyimpan promosi."));
+    } finally {
+      setSaving(false);
     }
   }
 
-  async function toggle(p: Promo) {
-    await adminFetch<Promo>(`/promotions/${p.id}`, {
-      method: "PUT",
-      body: JSON.stringify({ title: p.title, is_active: !p.is_active }),
-    });
-    load();
+  async function toggle(promo: Promo) {
+    setBusyId(promo.id);
+    setError("");
+
+    try {
+      await adminFetch<Promo>(`/promotions/${promo.id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          title: promo.title,
+          is_active: !promo.is_active,
+        }),
+      });
+
+      await load();
+    } catch (err) {
+      setError(
+        getErrorMessage(err, "Gagal mengubah status promosi.")
+      );
+    } finally {
+      setBusyId(null);
+    }
   }
 
-  async function remove(id: number) {
-    if (!confirm("Hapus promo ini?")) return;
-    await adminFetch<void>(`/promotions/${id}`, { method: "DELETE" });
-    load();
+  async function remove() {
+    if (!deleteTarget) return;
+
+    const id = deleteTarget.id;
+
+    setBusyId(id);
+    setError("");
+
+    try {
+      await adminFetch<void>(`/promotions/${id}`, {
+        method: "DELETE",
+      });
+
+      if (editId === id) reset();
+
+      setDeleteTarget(null);
+      await load();
+    } catch (err) {
+      setError(getErrorMessage(err, "Gagal menghapus promosi."));
+    } finally {
+      setBusyId(null);
+    }
   }
+
+  const activeCount = items.filter(
+    (item: Promo) => item.is_active
+  ).length;
+
+  const inactiveCount = items.length - activeCount;
 
   return (
-    <div className="max-w-3xl space-y-8">
-      <h1 className="text-2xl font-bold uppercase">Promotions</h1>
+    <main className="mx-auto max-w-7xl space-y-9 pb-16 text-black">
+      <AdminPageHeading
+        eyebrow="NOTRAZ / CONTENT MANAGEMENT"
+        title="Promotions."
+        description="Manage campaigns, promotional banners, and destination links across the NOTRAZ storefront."
+      />
 
-      <form onSubmit={onSubmit} className="space-y-3 bg-white p-4 shadow-sm">
-        <h2 className="text-sm font-bold uppercase">{editId ? "Edit promo" : "Promo baru"}</h2>
-        <input className={input} required placeholder="Judul promo" value={form.title} onChange={(e) => set("title", e.target.value)} />
-        <textarea className={input} rows={2} placeholder="Deskripsi singkat" value={form.description} onChange={(e) => set("description", e.target.value)} />
-        <input className={input} type="url" placeholder="URL gambar banner (opsional)" value={form.image_url} onChange={(e) => set("image_url", e.target.value)} />
-        <input className={input} type="url" placeholder="Link tujuan (mis. halaman Shopee / koleksi)" value={form.link_url} onChange={(e) => set("link_url", e.target.value)} />
-        <div className="grid grid-cols-2 gap-3">
-          <label className="text-xs">Mulai
-            <input className={input} type="date" value={form.starts_at} onChange={(e) => set("starts_at", e.target.value)} />
-          </label>
-          <label className="text-xs">Berakhir
-            <input className={input} type="date" value={form.ends_at} onChange={(e) => set("ends_at", e.target.value)} />
-          </label>
-        </div>
-        <label className="block text-sm">
-          <input type="checkbox" checked={form.is_active} onChange={(e) => set("is_active", e.target.checked)} /> Aktif
-        </label>
-        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-        <div className="flex gap-3">
-          <button className="bg-ink px-5 py-2 text-sm font-bold uppercase text-paper">{editId ? "Update" : "Simpan"}</button>
-          {editId && <button type="button" onClick={reset} className="text-sm underline">Batal</button>}
-        </div>
-      </form>
+      <PromotionStats
+        total={items.length}
+        active={activeCount}
+        inactive={inactiveCount}
+      />
 
-      <ul className="divide-y bg-white shadow-sm">
-        {items.length === 0 && <li className="p-4 text-sm text-steel/60">Belum ada promo.</li>}
-        {items.map((p) => (
-          <li key={p.id} className="flex items-center justify-between gap-4 p-3 text-sm">
-            <div>
-              <p className="font-semibold">{p.title}</p>
-              <p className="text-xs text-steel/60">
-                {p.starts_at?.slice(0, 10) ?? "…"} → {p.ends_at?.slice(0, 10) ?? "…"} · {p.is_active ? "Aktif" : "Nonaktif"}
-              </p>
+      {error && (
+        <AdminError
+          message={error}
+          onRetry={() => void load()}
+        />
+      )}
+
+      <PromotionForm
+        form={form}
+        editId={editId}
+        saving={saving}
+        onChange={updateField}
+        onSubmit={onSubmit}
+        onCancel={reset}
+      />
+
+      <section className="space-y-5">
+        <div className="flex items-end justify-between border-b border-black pb-3">
+          <div>
+            <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.2em] text-black/45">
+              Campaign Archive
+            </p>
+
+            <h2 className="text-xl font-black uppercase tracking-[-0.04em]">
+              All Promotions
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void load()}
+            disabled={loading}
+            className="text-[10px] font-bold uppercase tracking-[0.15em] underline underline-offset-4 disabled:opacity-40"
+          >
+            {loading ? "Loading..." : "Refresh ↻"}
+          </button>
+        </div>
+
+        {loading ? (
+          <AdminLoading rows={4} />
+        ) : items.length === 0 ? (
+          <AdminEmptyState
+            title="No Campaigns Yet"
+            description="Your promotional entries will appear here once you create a campaign."
+          />
+        ) : (
+          <>
+            <div className="space-y-3 md:hidden">
+              {items.map((promo, index) => (
+                <PromotionCard
+                  key={promo.id}
+                  promo={promo}
+                  index={index}
+                  busy={busyId === promo.id}
+                  onEdit={edit}
+                  onToggle={(item: Promo) => void toggle(item)}
+                  onDelete={setDeleteTarget}
+                />
+              ))}
             </div>
-            <span className="space-x-3">
-              <button onClick={() => edit(p)} className="underline">Edit</button>
-              <button onClick={() => toggle(p)}>{p.is_active ? "Nonaktifkan" : "Aktifkan"}</button>
-              <button onClick={() => remove(p.id)} className="text-red-600">Hapus</button>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
+
+            <div className="hidden md:block">
+              <PromotionTable
+                items={items}
+                busyId={busyId}
+                onEdit={edit}
+                onToggle={(item: Promo) => void toggle(item)}
+                onDelete={setDeleteTarget}
+              />
+            </div>
+          </>
+        )}
+      </section>
+
+      <footer className="flex justify-between border-t border-black pt-3 text-[9px] font-bold uppercase tracking-[0.2em] text-black/35">
+        <span>NOTRAZ Admin Studio</span>
+        <span>Campaign Management</span>
+      </footer>
+
+      <PromotionDeleteDialog
+        target={deleteTarget}
+        loading={busyId === deleteTarget?.id}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void remove()}
+      />
+    </main>
   );
 }

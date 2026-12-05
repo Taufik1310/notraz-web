@@ -1,62 +1,259 @@
 "use client";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+
+import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
+
 import { adminFetch } from "@/lib/admin";
 import type { Category } from "@/lib/api";
+
+import {
+  AdminPageHeading,
+  AdminError,
+} from "@/components/admin";
+
+import {
+  CategoryStats,
+  CategoryForm,
+  CategoryList,
+  CategoryDeleteDialog,
+} from "@/components/admin/categories";
 
 export default function CategoriesPage() {
   const [items, setItems] = useState<Category[]>([]);
   const [name, setName] = useState("");
+
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Category | null>(null);
 
-  const load = useCallback(() => adminFetch<Category[]>("/categories").then(setItems), []);
-  useEffect(() => { load(); }, [load]);
+  const load = useCallback(async () => {
+    setLoading(true);
 
-  async function save(c: Category, patch: Partial<Category>) {
-    await adminFetch<Category>(`/categories/${c.id}`, {
-      method: "PUT",
-      body: JSON.stringify({ name: c.name, description: c.description, is_active: c.is_active, ...patch }),
-    });
-    load();
-  }
-
-  async function add(e: FormEvent) {
-    e.preventDefault();
-    setError("");
     try {
-      await adminFetch<Category>("/categories", { method: "POST", body: JSON.stringify({ name, is_active: true }) });
-      setName("");
-      load();
-    } catch (err) { setError((err as Error).message); }
-  }
+      const result = await adminFetch<Category[]>("/categories");
+      setItems(result);
+      setError("");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Gagal memuat kategori."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  async function remove(id: number) {
-    if (confirm("Hapus kategori? Produk di dalamnya menjadi tanpa kategori.")) {
-      await adminFetch<void>(`/categories/${id}`, { method: "DELETE" });
-      load();
+  useEffect(() => {
+    let cancelled = false;
+
+    adminFetch<Category[]>("/categories")
+      .then((result) => {
+        if (!cancelled) {
+          setItems(result);
+          setError("");
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(
+            err instanceof Error ? err.message : "Gagal memuat kategori."
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function add(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const trimmedName = name.trim();
+    if (!trimmedName) return;
+
+    setSaving(true);
+    setError("");
+
+    try {
+      await adminFetch<Category>("/categories", {
+        method: "POST",
+        body: JSON.stringify({
+          name: trimmedName,
+          is_active: true,
+        }),
+      });
+
+      setName("");
+      await load();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal menambahkan kategori."
+      );
+    } finally {
+      setSaving(false);
     }
   }
 
+  async function saveEdit(category: Category, newName: string) {
+    setBusyId(category.id);
+    setError("");
+
+    try {
+      await adminFetch<Category>(`/categories/${category.id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          name: newName,
+          description: category.description,
+          is_active: category.is_active,
+        }),
+      });
+
+      await load();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal mengubah kategori."
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function toggleStatus(category: Category) {
+    setBusyId(category.id);
+    setError("");
+
+    try {
+      await adminFetch<Category>(`/categories/${category.id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          name: category.name,
+          description: category.description,
+          is_active: !category.is_active,
+        }),
+      });
+
+      await load();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal mengubah status kategori."
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function remove() {
+    if (!deleteTarget) return;
+
+    const id = deleteTarget.id;
+
+    setBusyId(id);
+    setError("");
+
+    try {
+      await adminFetch<void>(`/categories/${id}`, {
+        method: "DELETE",
+      });
+
+      setDeleteTarget(null);
+      await load();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal menghapus kategori."
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const activeCount = items.filter(
+    (item: Category) => item.is_active
+  ).length;
+
+  const totalProducts = items.reduce(
+    (total: number, item: Category) =>
+      total + (item.products_count ?? 0),
+    0
+  );
+
   return (
-    <div className="max-w-2xl">
-      <h1 className="mb-6 text-2xl font-bold uppercase">Categories</h1>
-      <form onSubmit={add} className="mb-6 flex gap-2">
-        <input value={name} onChange={(e) => setName(e.target.value)} required placeholder="Nama kategori baru"
-          aria-label="Nama kategori" className="flex-1 border border-steel/30 px-3 py-2 text-sm" />
-        <button className="bg-ink px-4 text-sm font-bold uppercase text-paper">Tambah</button>
-      </form>
-      {error && <p role="alert" className="mb-4 text-sm text-red-600">{error}</p>}
-      <ul className="divide-y bg-white shadow-sm">
-        {items.map((c) => (
-          <li key={c.id} className="flex items-center justify-between gap-4 p-3 text-sm">
-            <span><b>{c.name}</b> <span className="text-steel/60">({c.products_count} produk)</span></span>
-            <span className="space-x-3">
-              <button onClick={() => { const n = prompt("Nama baru:", c.name); if (n) save(c, { name: n }); }} className="underline">Rename</button>
-              <button onClick={() => save(c, { is_active: !c.is_active })}>{c.is_active ? "Nonaktifkan" : "Aktifkan"}</button>
-              <button onClick={() => remove(c.id)} className="text-red-600">Hapus</button>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <main className="mx-auto max-w-7xl space-y-9 pb-16 text-black">
+      <AdminPageHeading
+        eyebrow="NOTRAZ / CATALOG MANAGEMENT"
+        title="Categories."
+        description="Organize products and manage the categories across the NOTRAZ storefront."
+      />
+
+      <CategoryStats
+        total={items.length}
+        active={activeCount}
+        products={totalProducts}
+      />
+
+      {error && (
+        <AdminError
+          message={error}
+          onRetry={() => void load()}
+        />
+      )}
+
+      <CategoryForm
+        name={name}
+        saving={saving}
+        onNameChange={setName}
+        onSubmit={add}
+      />
+
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={() => void load()}
+          disabled={loading}
+          className="text-[10px] font-bold uppercase tracking-[0.15em] underline underline-offset-4 disabled:opacity-40"
+        >
+          {loading ? "Loading..." : "Refresh ↻"}
+        </button>
+      </div>
+
+      <CategoryList
+        items={items}
+        loading={loading}
+        busyId={busyId}
+        onSave={(category, newName) =>
+          void saveEdit(category, newName)
+        }
+        onToggle={(category) => void toggleStatus(category)}
+        onDelete={setDeleteTarget}
+      />
+
+      <footer className="flex justify-between border-t border-black pt-3 text-[9px] font-bold uppercase tracking-[0.2em] text-black/35">
+        <span>NOTRAZ Admin Studio</span>
+        <span>Catalog Management</span>
+      </footer>
+
+      <CategoryDeleteDialog
+        target={deleteTarget}
+        loading={busyId === deleteTarget?.id}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void remove()}
+      />
+    </main>
   );
 }

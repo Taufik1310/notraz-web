@@ -1,81 +1,143 @@
+
 "use client";
 
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { adminFetch } from "@/lib/admin";
 import type { Category, Product } from "@/lib/api";
+import { AdminButton } from "@/components/admin";
+import {
+  ProductBasicInfo,
+  ProductPricing,
+  ProductDropSettings,
+  ProductVariants,
+  ProductImages,
+  ProductVisibility,
+  emptyProductForm,
+} from "@/components/admin/products";
+import type {
+  ProductFormState,
+  ProductImage,
+  VariantForm,
+} from "@/components/admin/products";
 
-type VariantForm = { id?: number; color: string; size: string; stock: number };
-
-const empty = {
-  name: "",
-  category_id: "",
-  price: 0,
-  description: "",
-  care_info: "",
-  shopee_url: "",
-  stock: 0,
-  is_featured: false,
-  is_active: true,
-  is_coming_soon: false,
-  drop_date: "",
+type Props = {
+  id?: string;
 };
 
-const input = "w-full border border-steel/30 bg-white px-3 py-2 text-sm";
-
-export default function ProductForm({ id }: { id?: string }) {
+export default function ProductForm({ id }: Props) {
   const router = useRouter();
-  const [form, setForm] = useState(empty);
+
+  const [form, setForm] = useState<ProductFormState>(emptyProductForm);
   const [variants, setVariants] = useState<VariantForm[]>([]);
-  const [images, setImages] = useState<Product["images"]>([]);
+  const [images, setImages] = useState<ProductImage[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [files, setFiles] = useState<FileList | null>(null);
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
 
-  const set = (k: keyof typeof empty, v: string | number | boolean) =>
-    setForm((f) => ({ ...f, [k]: v }));
+  const [loading, setLoading] = useState(Boolean(id));
+  const [saving, setSaving] = useState(false);
+  const [removingImage, setRemovingImage] = useState<number | null>(null);
+  const [error, setError] = useState("");
+
+  function handleChange(
+    key: keyof ProductFormState,
+    value: string | number | boolean
+  ) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
 
   useEffect(() => {
-    adminFetch<Category[]>("/categories").then(setCategories);
+    let cancelled = false;
 
-    if (!id) return;
+    async function loadForm() {
+      try {
+        const categoryRequest = adminFetch<Category[]>("/categories");
 
-    adminFetch<{ data: Product }>(`/products/${id}`).then(({ data: p }) => {
-      setForm({
-        name: p.name,
-        category_id: String(p.category?.id ?? ""),
-        price: p.price,
-        description: p.description ?? "",
-        care_info: p.care_info ?? "",
-        shopee_url: p.shopee_url ?? "",
-        stock: p.stock,
-        is_featured: p.is_featured,
-        is_active: p.is_active,
-        is_coming_soon: p.is_coming_soon ?? false,
-        drop_date: p.drop_date ?? "",
-      });
+        if (!id) {
+          const result = await categoryRequest;
+          if (!cancelled) setCategories(result);
+          return;
+        }
 
-      setVariants(
-        p.variants.map((v) => ({
-          id: v.id,
-          color: v.color ?? "",
-          size: v.size ?? "",
-          stock: v.stock,
-        }))
-      );
+        const [categoryResult, productResult] = await Promise.all([
+          categoryRequest,
+          adminFetch<{ data: Product }>(`/products/${id}`),
+        ]);
 
-      setImages(p.images);
-    });
+        if (cancelled) return;
+
+        const product = productResult.data;
+
+        setCategories(categoryResult);
+        setForm({
+          name: product.name,
+          category_id: String(product.category?.id ?? ""),
+          price: product.price,
+          description: product.description ?? "",
+          care_info: product.care_info ?? "",
+          shopee_url: product.shopee_url ?? "",
+          stock: product.stock,
+          is_featured: product.is_featured,
+          is_active: product.is_active,
+          is_coming_soon: product.is_coming_soon ?? false,
+          drop_date: product.drop_date ?? "",
+        });
+
+        setVariants(
+          product.variants.map((variant) => ({
+            id: variant.id,
+            color: variant.color ?? "",
+            size: variant.size ?? "",
+            stock: variant.stock,
+          }))
+        );
+
+        setImages(product.images);
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Gagal memuat data produk."
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void loadForm();
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   async function removeImage(imageId: number) {
-    await adminFetch<void>(`/images/${imageId}`, { method: "DELETE" });
-    setImages((list) => list.filter((i) => i.id !== imageId));
+    setRemovingImage(imageId);
+    setError("");
+
+    try {
+      await adminFetch<void>(`/images/${imageId}`, {
+        method: "DELETE",
+      });
+
+      setImages((current) =>
+        current.filter((image) => image.id !== imageId)
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal menghapus gambar."
+      );
+    } finally {
+      setRemovingImage(null);
+    }
   }
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setSaving(true);
     setError("");
 
@@ -87,11 +149,11 @@ export default function ProductForm({ id }: { id?: string }) {
         drop_date: form.drop_date || null,
         price: Number(form.price),
         stock: Number(form.stock),
-        variants: variants.map((v) => ({
-          ...v,
-          color: v.color || null,
-          size: v.size || null,
-          stock: Number(v.stock),
+        variants: variants.map((variant) => ({
+          ...variant,
+          color: variant.color || null,
+          size: variant.size || null,
+          stock: Number(variant.stock),
         })),
       };
 
@@ -104,258 +166,121 @@ export default function ProductForm({ id }: { id?: string }) {
       );
 
       if (files?.length) {
-        const fd = new FormData();
-        Array.from(files).forEach((f) => fd.append("images[]", f));
+        const formData = new FormData();
 
-        await adminFetch<unknown>(`/products/${saved.data.id}/images`, {
-          method: "POST",
-          body: fd,
+        Array.from(files).forEach((file) => {
+          formData.append("images[]", file);
         });
+
+        await adminFetch<unknown>(
+          `/products/${saved.data.id}/images`,
+          {
+            method: "POST",
+            body: formData,
+          }
+        );
       }
 
       router.push("/admin/products");
     } catch (err) {
-      setError((err as Error).message);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal menyimpan produk."
+      );
     } finally {
       setSaving(false);
     }
   }
 
+  if (loading) {
+    return (
+      <div className="max-w-3xl space-y-4">
+        <div className="h-8 w-48 animate-pulse bg-steel/15" />
+        <div className="h-40 animate-pulse bg-steel/10" />
+        <div className="h-40 animate-pulse bg-steel/10" />
+      </div>
+    );
+  }
+
   return (
-    <form onSubmit={onSubmit} className="max-w-2xl space-y-4">
-      <h1 className="text-2xl font-bold uppercase">
-        {id ? "Edit Produk" : "Produk Baru"}
-      </h1>
+    <form
+      onSubmit={handleSubmit}
+      className="max-w-3xl space-y-8"
+    >
+      <header className="border-b-2 border-ink pb-5">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-steel">
+          NOTRAZ / Product Management
+        </p>
+        <h1 className="mt-2 text-3xl font-black uppercase tracking-tight">
+          {id ? "Edit Produk" : "Produk Baru"}
+        </h1>
+        <p className="mt-2 text-sm text-steel">
+          Kelola informasi, stok, varian, dan publikasi produk.
+        </p>
+      </header>
 
-      <input
-        className={input}
-        placeholder="Nama produk"
-        required
-        value={form.name}
-        onChange={(e) => set("name", e.target.value)}
+      <ProductBasicInfo
+        form={form}
+        categories={categories}
+        onChange={handleChange}
       />
 
-      <div className="grid grid-cols-2 gap-4">
-        <select
-          className={input}
-          value={form.category_id}
-          onChange={(e) => set("category_id", e.target.value)}
-          aria-label="Kategori"
-        >
-          <option value="">Tanpa kategori</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-
-        <input
-          className={input}
-          type="number"
-          min={0}
-          placeholder="Harga (Rp)"
-          required
-          value={form.price}
-          onChange={(e) => set("price", e.target.value)}
-        />
-      </div>
-
-      <textarea
-        className={input}
-        rows={4}
-        placeholder="Deskripsi"
-        value={form.description}
-        onChange={(e) => set("description", e.target.value)}
+      <ProductPricing
+        form={form}
+        onChange={handleChange}
+        hasVariants={variants.length > 0}
       />
 
-      <textarea
-        className={input}
-        rows={3}
-        placeholder="Perawatan / spesifikasi bahan"
-        value={form.care_info}
-        onChange={(e) => set("care_info", e.target.value)}
+      <ProductDropSettings
+        form={form}
+        onChange={handleChange}
       />
 
-      <input
-        className={input}
-        type="url"
-        placeholder="Link produk di Shopee"
-        value={form.shopee_url}
-        onChange={(e) => set("shopee_url", e.target.value)}
+      <ProductVariants
+        variants={variants}
+        onChange={setVariants}
       />
 
-      {/* Coming Soon */}
-      <fieldset className="space-y-3 border border-steel/30 p-4">
-        <legend className="px-1 text-sm font-bold uppercase">
-          Pengaturan Coming Soon
-        </legend>
+      <ProductImages
+        images={images}
+        files={files}
+        removingImage={removingImage}
+        onFilesChange={setFiles}
+        onRemove={removeImage}
+      />
 
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={form.is_coming_soon}
-            onChange={(e) => set("is_coming_soon", e.target.checked)}
-          />
-          Tampilkan produk di bagian Coming Soon
-        </label>
-
-        <div>
-          <label className="mb-1 block text-sm font-medium" htmlFor="drop_date">
-            Tanggal Rilis
-          </label>
-          <input
-            id="drop_date"
-            className={input}
-            type="date"
-            value={form.drop_date}
-            onChange={(e) => set("drop_date", e.target.value)}
-            disabled={!form.is_coming_soon}
-          />
-          <p className="mt-1 text-xs text-steel">
-            Opsional. Kosongkan jika tanggal rilis belum ditentukan.
-          </p>
-        </div>
-      </fieldset>
-
-      {variants.length === 0 && (
-        <input
-          className={input}
-          type="number"
-          min={0}
-          placeholder="Stok (produk tanpa varian)"
-          value={form.stock}
-          onChange={(e) => set("stock", e.target.value)}
-        />
-      )}
-
-      <fieldset className="space-y-2">
-        <legend className="mb-1 text-sm font-bold uppercase">Varian</legend>
-
-        {variants.map((v, i) => (
-          <div key={i} className="flex gap-2">
-            {(["color", "size"] as const).map((k) => (
-              <input
-                key={k}
-                className={input}
-                placeholder={k === "color" ? "Warna" : "Ukuran"}
-                value={v[k]}
-                onChange={(e) =>
-                  setVariants((vs) =>
-                    vs.map((x, j) =>
-                      j === i ? { ...x, [k]: e.target.value } : x
-                    )
-                  )
-                }
-              />
-            ))}
-
-            <input
-              className={input}
-              type="number"
-              min={0}
-              placeholder="Stok"
-              value={v.stock}
-              onChange={(e) =>
-                setVariants((vs) =>
-                  vs.map((x, j) =>
-                    j === i ? { ...x, stock: Number(e.target.value) } : x
-                  )
-                )
-              }
-            />
-
-            <button
-              type="button"
-              onClick={() =>
-                setVariants((vs) => vs.filter((_, j) => j !== i))
-              }
-              aria-label="Hapus varian"
-            >
-              ✕
-            </button>
-          </div>
-        ))}
-
-        <button
-          type="button"
-          className="text-sm underline"
-          onClick={() =>
-            setVariants((vs) => [
-              ...vs,
-              { color: "", size: "", stock: 0 },
-            ])
-          }
-        >
-          + Tambah varian
-        </button>
-      </fieldset>
-
-      <div>
-        <p className="mb-2 text-sm font-bold uppercase">Gambar</p>
-
-        <div className="mb-2 flex flex-wrap gap-2">
-          {images.map((img) => (
-            <div key={img.id} className="relative">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={img.url}
-                alt=""
-                className="h-24 w-20 object-cover"
-              />
-
-              <button
-                type="button"
-                onClick={() => removeImage(img.id)}
-                className="absolute right-0 top-0 bg-ink px-1 text-xs text-paper"
-                aria-label="Hapus gambar"
-              >
-                ✕
-              </button>
-            </div>
-          ))}
-        </div>
-
-        <input
-          type="file"
-          accept="image/*"
-          multiple
-          onChange={(e) => setFiles(e.target.files)}
-        />
-      </div>
-
-      <div className="flex gap-6 text-sm">
-        <label>
-          <input
-            type="checkbox"
-            checked={form.is_featured}
-            onChange={(e) => set("is_featured", e.target.checked)}
-          />{" "}
-          Featured
-        </label>
-
-        <label>
-          <input
-            type="checkbox"
-            checked={form.is_active}
-            onChange={(e) => set("is_active", e.target.checked)}
-          />{" "}
-          Aktif
-        </label>
-      </div>
+      <ProductVisibility
+        form={form}
+        onChange={handleChange}
+      />
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p
+          role="alert"
+          className="border border-red-300 bg-red-50 p-3 text-sm text-red-700"
+        >
           {error}
         </p>
       )}
 
-      <button
-        disabled={saving}
-        className="bg-ink px-6 py-2.5 text-sm font-bold uppercase text-paper disabled:opacity-50"
-      >
-        {saving ? "Menyimpan…" : "Simpan"}
-      </button>
+      <div className="flex flex-col-reverse gap-3 border-t border-ink/15 pt-5 sm:flex-row sm:justify-between">
+        <AdminButton
+          type="button"
+          variant="secondary"
+          onClick={() => router.push("/admin/products")}
+        >
+          Batal
+        </AdminButton>
+
+        <AdminButton
+          type="submit"
+          loading={saving}
+          disabled={saving || removingImage !== null}
+        >
+          {saving ? "Menyimpan..." : "Simpan Produk"}
+        </AdminButton>
+      </div>
     </form>
   );
 }

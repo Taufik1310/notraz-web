@@ -1,55 +1,166 @@
 "use client";
+
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/admin";
-import { rupiah, type Product } from "@/lib/api";
+
+import {
+  AdminError,
+  AdminPageHeading,
+} from "@/components/admin";
+
+import {
+  ProductStats,
+  ProductFilters,
+  ProductList,
+  ProductEmptyState,
+  ProductDeleteDialog,
+  getProductError,
+} from "@/components/admin/products";
+
+import type {
+  Product,
+  ProductDeleteTarget,
+} from "@/components/admin/products";
 
 export default function ProductsPage() {
   const [items, setItems] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const load = useCallback(
-    () => adminFetch<{ data: Product[] }>(`/products?search=${encodeURIComponent(search)}`).then((r) => setItems(r.data)),
-    [search]
-  );
-  useEffect(() => { load(); }, [load]);
+  const [retryKey, setRetryKey] = useState(0);
+  const [deleteTarget, setDeleteTarget] =
+    useState<ProductDeleteTarget | null>(null);
 
-  async function remove(id: number) {
-    if (!confirm("Hapus produk ini?")) return;
-    await adminFetch<void>(`/products/${id}`, { method: "DELETE" });
-    load();
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    adminFetch<{ data: Product[] }>(
+      `/products?search=${encodeURIComponent(search)}`
+    )
+      .then((result) => {
+        if (!cancelled) {
+          setItems(result.data);
+          setError("");
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(getProductError(err));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [search, retryKey]);
+
+  async function removeProduct() {
+    if (!deleteTarget || deleting) return;
+
+    setDeleting(true);
+    setError("");
+
+    try {
+      await adminFetch<void>(`/products/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+
+      setDeleteTarget(null);
+      setRetryKey((current: number) => current + 1);
+    } catch (err) {
+      setError(getProductError(err));
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  function retry() {
+    setError("");
+    setLoading(true);
+    setRetryKey((current: number) => current + 1);
   }
 
   return (
-    <div>
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold uppercase">Products</h1>
-        <Link href="/admin/products/new" className="bg-ink px-4 py-2 text-sm font-bold uppercase text-paper">+ Produk</Link>
-      </div>
-      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari…"
-        aria-label="Cari produk" className="mb-4 w-full max-w-sm border border-steel/30 px-3 py-2 text-sm" />
-      <div className="overflow-x-auto bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b text-xs uppercase text-steel/60">
-            <tr><th className="p-3">Nama</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Status</th><th /></tr>
-          </thead>
-          <tbody>
-            {items.map((p) => (
-              <tr key={p.id} className="border-b last:border-0">
-                <td className="p-3 font-semibold">{p.name}</td>
-                <td>{p.category?.name ?? "-"}</td>
-                <td>{rupiah(p.price)}</td>
-                <td>{p.total_stock}</td>
-                <td>{p.is_active ? "Aktif" : "Nonaktif"}</td>
-                <td className="space-x-3 pr-3 text-right">
-                  <Link href={`/admin/products/${p.id}`} className="underline">Edit</Link>
-                  <button onClick={() => remove(p.id)} className="text-red-600">Hapus</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <main className="mx-auto w-full max-w-360 space-y-7 pb-10 text-[#171717] sm:space-y-8">
+      <AdminPageHeading
+        eyebrow="NOTRAZ / CATALOG"
+        title="Products."
+        description="Kelola katalog, harga, stok, dan status produk."
+        action={
+          <Link
+            href="/admin/products/new"
+            className="inline-flex min-h-11 items-center justify-center gap-2 bg-[#171717] px-5 text-xs font-bold text-white transition hover:bg-black/75"
+          >
+            <span className="text-base leading-none">+</span>
+            Tambah Produk
+          </Link>
+        }
+      />
+
+      <ProductStats products={items} />
+
+      <section className="overflow-hidden border border-black/10 bg-white">
+        <ProductFilters
+          search={search}
+          onSearchChange={setSearch}
+        />
+
+        {error && (
+          <div className="p-4">
+            <AdminError
+              message={error}
+              onRetry={retry}
+            />
+          </div>
+        )}
+
+        <div className="p-4 sm:p-5">
+          {loading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="h-20 animate-pulse bg-neutral-100"
+                />
+              ))}
+            </div>
+          ) : items.length === 0 ? (
+            <ProductEmptyState search={search} />
+          ) : (
+            <ProductList
+              products={items}
+              deletingId={deleting ? deleteTarget?.id ?? null : null}
+              onDelete={(product) => setDeleteTarget(product)}
+            />
+          )}
+        </div>
+
+        {!loading && items.length > 0 && (
+          <div className="border-t border-black/10 px-5 py-4">
+            <p className="text-[10px] text-black/45">
+              Menampilkan {items.length} produk dari hasil permintaan ini.
+            </p>
+          </div>
+        )}
+      </section>
+
+      <ProductDeleteDialog
+        product={deleteTarget}
+        loading={deleting}
+        onCancel={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
+        onConfirm={() => void removeProduct()}
+      />
+    </main>
   );
 }
